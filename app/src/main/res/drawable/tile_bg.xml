@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Game-bar / wing tile surface (v0.6): a violet-to-cyan
+     gradient edge and a dark violet-to-teal gradient fill, so
+     a tile reads as a button before it is touched — and a
+     clearly brighter fill with a cyan edge while pressed, so
+     a tap is never in doubt. Drawn gradients only; no assets.
+     Android shapes cannot stroke with a gradient, so each
+     state is a layer-list: gradient plate behind, fill inset
+     by 1dp on top (the card_glow trick). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_pressed="true">
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="20dp" />
+                    <gradient
+                        android:type="linear"
+                        android:angle="135"
+                        android:startColor="#22D3EE"
+                        android:endColor="#8B5CFF" />
+                </shape>
+            </item>
+            <item
+                android:left="1dp"
+                android:top="1dp"
+                android:right="1dp"
+                android:bottom="1dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="19dp" />
+                    <gradient
+                        android:type="linear"
+                        android:angle="135"
+                        android:startColor="#3B2380"
+                        android:endColor="#155E75" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+    <item>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <corners android:radius="20dp" />
+                    <solid android:color="#478B5CFF" />
+                </shape>
+            </item>
+            <item
+                android:left="1dp"
+                android:top="1dp"
+                android:right="1dp"
+                android:bottom="1dp">
+                <shape android:shape="rectangle">
+                    <corners android:radius="19dp" />
+                    <gradient
+                        android:type="linear"
+                        android:angle="135"
+                        android:startColor="#1C1440"
+                        android:endColor="#0B2237" />
+                </shape>
+            </item>
+        </layer-list>
+    </item>
+</selector>

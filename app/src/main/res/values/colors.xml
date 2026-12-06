@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gx Galaxy palette, taken from the approved lobby mockup:
+         deep space black, electric violet, cyan. -->
+    <color name="gx_bg">#05060F</color>
+    <color name="gx_bg_deep">#070818</color>
+    <color name="gx_panel">#0D1024</color>
+    <color name="gx_panel2">#141838</color>
+    <color name="gx_panel3">#181C40</color>
+    <color name="gx_violet">#8B5CFF</color>
+    <color name="gx_violet_light">#B18CFF</color>
+    <color name="gx_violet_deep">#6D28D9</color>
+    <color name="gx_violet_dark">#4C1D95</color>
+    <color name="gx_cyan">#22D3EE</color>
+    <color name="gx_cyan_light">#67E8F9</color>
+    <color name="gx_cyan_deep">#0891B2</color>
+    <color name="gx_text">#F2F4FF</color>
+    <color name="gx_text_soft">#C3CBF2</color>
+    <color name="gx_muted">#9AA3C7</color>
+    <color name="gx_line">#478B5CFF</color>
+    <color name="gx_line_soft">#1AFFFFFF</color>
+    <color name="gx_danger">#FB4D6D</color>
+    <color name="gx_danger_dark">#E11D48</color>
+    <color name="gx_warn_bg">#2C2308</color>
+    <color name="gx_warn_ink">#FFD60A</color>
+    <color name="gx_good">#34D399</color>
+    <color name="gx_chip_cyan_bg">#2422D3EE</color>
+    <color name="gx_chip_cyan_line">#7322D3EE</color>
+    <color name="gx_chip_violet_bg">#298B5CFF</color>
+    <color name="gx_chip_violet_line">#8C8B5CFF</color>
+    <color name="gx_frost">#E6121838</color>
+    <color name="gx_seg_track">#14FFFFFF</color>
+    <color name="gx_star">#FFFFFF</color>
+    <color name="gx_star_blue">#CFE9FF</color>
+    <color name="gx_star_violet">#E6DCFF</color>
+    <color name="gx_black">#000000</color>
+    <color name="gx_white">#FFFFFF</color>
+</resources>

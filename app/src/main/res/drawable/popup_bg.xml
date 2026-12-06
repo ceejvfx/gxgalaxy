@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Popup surface for every overlay picker / dialog window
+     (v0.6): a violet-to-cyan gradient edge around a SOLID,
+     fully opaque deep-space fill. The colours are hardcoded
+     hex — never theme attrs — so this surface can never
+     resolve translucent in any context (the v0.5 picker bug:
+     a mini window drawn see-through over the wings). Android
+     shapes cannot stroke with a gradient, so the gradient
+     sits behind a fill inset by 1dp, like card_glow. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="24dp" />
+            <gradient
+                android:type="linear"
+                android:angle="135"
+                android:startColor="#8B5CFF"
+                android:centerColor="#4C1D95"
+                android:endColor="#22D3EE" />
+        </shape>
+    </item>
+    <item
+        android:left="1dp"
+        android:top="1dp"
+        android:right="1dp"
+        android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="23dp" />
+            <gradient
+                android:type="linear"
+                android:angle="135"
+                android:startColor="#171B3D"
+                android:endColor="#0D1024" />
+        </shape>
+    </item>
+</layer-list>

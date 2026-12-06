@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Gx Galaxy</string>
+
+    <!-- Shown by Android on the system's Accessibility settings
+         page, under Gx Galaxy's helper. -->
+    <string name="accessibility_service_label">Gx Galaxy macro and key mapping helper</string>
+    <string name="accessibility_service_description">Lets Gx Galaxy run the macros and key mappings you set up yourself: while a game you chose is open, it taps and presses only where your own macro or mapping says to. It also drives the Performance force-stop parade when you trigger it: it opens each background app\'s App Info page and taps Force stop for you, reading window text only during the parade and only to find that button. It does nothing at any other time.</string>
+
+    <!-- Shown by Android on the system's notification access
+         page, under Gx Galaxy. -->
+    <string name="notification_listener_label">Gx Galaxy game alerts</string>
+    <string name="notification_listener_description">Lets Gx Galaxy hold back notifications and calls while you play, and show quick replies from the in-game bar. Notification text is read only while a game session is running, so replies can be shown to you in the bar.</string>
+
+    <!-- Shown by Android on the VPN confirmation and the
+         always-on VPN settings page. -->
+    <string name="vpn_service_label">Gx Galaxy network guard</string>
+    <string name="vpn_service_description">A local guard that runs entirely on this phone: while you play, it can block the apps you picked from using the network, so a background download or update cannot spoil your ping. Nothing is sent to any server, and your traffic is never collected or read.</string>
+
+    <!-- Foreground-service notifications for the overlay. -->
+    <string name="overlay_service_notification_title">Gx Galaxy is on top of your game</string>
+    <string name="overlay_service_notification_text">The in-game bar, crosshair and performance chips are running. Tap to open Gx Galaxy, or stop the bar from inside the app.</string>
+    <string name="overlay_channel_name">In-game bar</string>
+
+    <!-- Landscape wing panels (the game bar's wide form). -->
+    <string name="wing_performance">Performance</string>
+    <string name="wing_tools">Tools</string>
+    <string name="wing_gauge_temp">Batt temp</string>
+    <string name="wing_gauge_hz">Display</string>
+    <string name="wing_gauge_ram">Free RAM</string>
+    <string name="wing_card_crosshair">Crosshair</string>
+    <string name="wing_card_no_disturb">Game Focus</string>
+
+    <!-- Screen translator (Read text): on-device reading and
+         translation. The language pack line is the honest
+         download state the window shows. -->
+    <string name="translator_title">Text on the screen</string>
+    <string name="translator_translate">Translate</string>
+    <string name="translator_checking_pack">Checking language pack…</string>
+    <string name="translator_downloading_pack">Downloading language pack… this happens once per language pair.</string>
+    <string name="translator_pack_ready">Language pack ready.</string>
+    <string name="translator_failed">Translation could not finish. The language pack downloads through Google\'s on-device service — check the connection and try again.</string>
+</resources>

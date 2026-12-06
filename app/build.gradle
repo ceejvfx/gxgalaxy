@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.cjd.gxgalaxy'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.cjd.gxgalaxy'
+        minSdk 26
+        targetSdk 34
+        versionCode 11
+        versionName '0.11'
+    }
+
+    // Gx Galaxy has its OWN signing key, different from the other
+    // ZiiJhay apps, so every app is fully separate and can be
+    // installed side by side. See signing/keystore-info.txt.
+    signingConfigs {
+        gxgalaxy {
+            storeFile file('../signing/gxgalaxy.keystore')
+            storePassword 'eTvWR33ehhXNmugUII0m'
+            keyAlias 'gxgalaxy'
+            keyPassword 'eTvWR33ehhXNmugUII0m'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.gxgalaxy
+        }
+        release {
+            signingConfig signingConfigs.gxgalaxy
+            minifyEnabled false
+        }
+    }
+
+    buildFeatures {
+        aidl true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    // v0.2: on-device text reading + translation. ML Kit's
+    // bundled text recognition (models in the APK) and the
+    // on-device translator (language packs download once).
+    // The manual sandbox build resolves this same graph from
+    // mlkit-deps/ — see build/manual/build.sh.
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'com.google.mlkit:translate:17.0.3'
+    // v0.5: the family's shell helper (root/Shizuku backend),
+    // the same dependency and version the sibling apps ship.
+    // The manual sandbox build resolves these from
+    // shizuku-deps/ — see build/manual/build.sh.
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}

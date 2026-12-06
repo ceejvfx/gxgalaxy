@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Featured card: a violet-to-cyan gradient border around a
+     deep-space panel, the lobby's featured-game card. Android
+     shapes cannot stroke with a gradient, so the gradient card
+     sits behind a panel inset by 1dp. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="22dp" />
+            <gradient
+                android:type="linear"
+                android:angle="135"
+                android:startColor="#8B5CFF"
+                android:centerColor="#4C1D95"
+                android:endColor="#22D3EE" />
+        </shape>
+    </item>
+    <item
+        android:left="1dp"
+        android:top="1dp"
+        android:right="1dp"
+        android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="21dp" />
+            <solid android:color="?attr/appSurface" />
+        </shape>
+    </item>
+</layer-list>

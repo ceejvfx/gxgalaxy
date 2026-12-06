@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Deep space: a near-black violet gradient with a few small
+     stars, the Gx Galaxy lobby sky. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0 h108 v108 h-108 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="0"
+                android:startY="0"
+                android:endX="108"
+                android:endY="108">
+                <item
+                    android:color="#FF141038"
+                    android:offset="0" />
+                <item
+                    android:color="#FF05060F"
+                    android:offset="0.55" />
+                <item
+                    android:color="#FF0E3A5C"
+                    android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M22,24 m-1.6,0 a1.6,1.6 0 1,1 3.2,0 a1.6,1.6 0 1,1 -3.2,0 M84,18 m-1.2,0 a1.2,1.2 0 1,1 2.4,0 a1.2,1.2 0 1,1 -2.4,0 M92,44 m-1.5,0 a1.5,1.5 0 1,1 3,0 a1.5,1.5 0 1,1 -3,0 M16,58 m-1.1,0 a1.1,1.1 0 1,1 2.2,0 a1.1,1.1 0 1,1 -2.2,0 M30,88 m-1.3,0 a1.3,1.3 0 1,1 2.6,0 a1.3,1.3 0 1,1 -2.6,0 M78,90 m-1.6,0 a1.6,1.6 0 1,1 3.2,0 a1.6,1.6 0 1,1 -3.2,0 M52,14 m-1,0 a1,1 0 1,1 2,0 a1,1 0 1,1 -2,0 M96,74 m-1,0 a1,1 0 1,1 2,0 a1,1 0 1,1 -2,0" />
+    <path
+        android:fillColor="#FFCFE9FF"
+        android:pathData="M40,32 m-1,0 a1,1 0 1,1 2,0 a1,1 0 1,1 -2,0 M68,80 m-1,0 a1,1 0 1,1 2,0 a1,1 0 1,1 -2,0 M14,38 m-0.9,0 a0.9,0.9 0 1,1 1.8,0 a0.9,0.9 0 1,1 -1.8,0" />
+</vector>
