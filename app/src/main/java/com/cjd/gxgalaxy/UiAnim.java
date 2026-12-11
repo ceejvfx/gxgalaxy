@@ -32,8 +32,30 @@ final class UiAnim {
     private UiAnim() {
     }
 
+    /** The user's Animations switch (v0.15), set by
+     *  MainActivity from GxStore. The system animator scale
+     *  is honoured on top: either one off means still. */
+    static volatile boolean userEnabled = true;
+
     static boolean on() {
-        return ValueAnimator.areAnimatorsEnabled();
+        return userEnabled && ValueAnimator.areAnimatorsEnabled();
+    }
+
+    /** Staggered rise for a column's rows (v0.15): the first
+     *  rows fade up a beat apart, the rest just appear — a
+     *  long settings page must never make anyone wait. */
+    static void stagger(ViewGroup group) {
+        if (group == null || !on()) return;
+        int n = Math.min(group.getChildCount(), 10);
+        for (int i = 0; i < n; i++) {
+            final View child = group.getChildAt(i);
+            child.setAlpha(0f);
+            child.setTranslationY(dp(child, 10));
+            child.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(i * 28L)
+                    .setDuration(240).setInterpolator(EASE_OUT)
+                    .start();
+        }
     }
 
     private static int dp(View v, int value) {
