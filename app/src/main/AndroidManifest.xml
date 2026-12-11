@@ -59,7 +59,7 @@
     <!-- AFK screen-off mode (v0.4): hold a wake lock so the
          game keeps running under the black cover. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
-    <!-- Update check: read the shared ZiiJhay catalogue and hand a
+    <!-- Update check: read the shared CJVFX catalogue and hand a
          downloaded update to the system installer. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 

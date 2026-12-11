@@ -20,12 +20,12 @@ android {
         applicationId 'com.cjd.gxgalaxy'
         minSdk 26
         targetSdk 34
-        versionCode 12
-        versionName '0.12'
+        versionCode 13
+        versionName '0.13'
     }
 
     // Gx Galaxy has its OWN signing key, different from the other
-    // ZiiJhay apps, so every app is fully separate and can be
+    // CJVFX apps, so every app is fully separate and can be
     // installed side by side. See signing/keystore-info.txt.
     signingConfigs {
         gxgalaxy {

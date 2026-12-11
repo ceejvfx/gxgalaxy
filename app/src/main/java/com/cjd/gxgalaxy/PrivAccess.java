@@ -14,7 +14,7 @@ import rikka.shizuku.Shizuku;
  * the cached shell backend the features share.
  *
  * Ported from the family's working stack (K-Task ZJ /
- * ZiiJhayPack): a tiny length-prefixed protocol over pipes
+ * Pack by CJVFX): a tiny length-prefixed protocol over pipes
  * to a helper process — under root, a plain-Java helper
  * started through `su` + app_process; under Shizuku, a user
  * service inside Shizuku's shell process. Both end up as

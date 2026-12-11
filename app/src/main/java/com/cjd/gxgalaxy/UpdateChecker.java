@@ -20,7 +20,7 @@ import java.security.MessageDigest;
 
 /**
  * The family's shared update system: once a day at most, and
- * only while online, the app reads the shared ZiiJhay catalogue
+ * only while online, the app reads the shared CJVFX catalogue
  * and compares its own entry (id "gxgalaxy", matched by package
  * name com.cjd.gxgalaxy) against the installed copy. A newer
  * version is offered once ("Update found", Update now / Later);
@@ -31,7 +31,13 @@ import java.security.MessageDigest;
  */
 public final class UpdateChecker {
 
+    /** Primary catalogue home (the CJVFX account). */
     public static final String CATALOGUE_URL =
+            "https://raw.githubusercontent.com/ceejvfx/ceejvfx-apps/main/catalogue.json";
+
+    /** Fallback catalogue home (the pre-rebrand account), tried
+     *  whenever the primary cannot be read. */
+    public static final String CATALOGUE_URL_FALLBACK =
             "https://raw.githubusercontent.com/ziijhayvfx/ziijhay-apps/main/catalogue.json";
 
     private static final String PREFS = "gx_updates";
@@ -61,7 +67,7 @@ public final class UpdateChecker {
             return ctx.getPackageManager()
                     .getPackageInfo(ctx.getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "0.8";
+            return "0.13";
         }
     }
 
@@ -98,6 +104,7 @@ public final class UpdateChecker {
             Catalogue.Entry entry = null;
             try {
                 String body = httpGet(CATALOGUE_URL);
+                if (body == null) body = httpGet(CATALOGUE_URL_FALLBACK);
                 if (body != null && Catalogue.isCatalogue(body)) {
                     entry = Catalogue.entryFor(body, ctx.getPackageName());
                     if (entry != null && entry.versionCode > ownVersionCode(ctx)) {

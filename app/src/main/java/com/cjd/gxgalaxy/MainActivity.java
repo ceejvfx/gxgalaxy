@@ -3935,9 +3935,9 @@ public class MainActivity extends Activity {
         col.addView(softButton("Our home on GitHub", v -> {
             try {
                 startActivity(new Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://github.com/ziijhayvfx")));
+                        Uri.parse("https://github.com/ceejvfx")));
             } catch (Throwable ignored) {
-                toast("github.com/ziijhayvfx");
+                toast("github.com/ceejvfx");
             }
         }));
         return col;
@@ -7860,7 +7860,7 @@ public class MainActivity extends Activity {
         col.addView(sectionTitle("About"));
         LinearLayout about = card();
         TextView credit = body("Gx Galaxy " + UpdateChecker.ownVersionName(this)
-                + "\nMade by Carl Justine Dagohoy\nZiiJhayy", TEXT, 14);
+                + "\nMade by Carl Justine Dagohoy\nCJVFX", TEXT, 14);
         about.addView(credit);
         about.addView(softButton("Check for updates", v -> {
             toast("Checking…");

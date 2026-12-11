@@ -20,7 +20,7 @@ import java.util.Set;
  *     "version": 1,
  *     "id":      "gx.mascot",
  *     "name":    "Gx Mascot",
- *     "author":  "ZiiJhay",
+ *     "author":  "CJVFX",
  *     "forms":   { "main": "main.webp", "mini": "mini.webp" },
  *     "anchors": { "main": { "head": [0.50, 0.07], ... },
  *                  "mini": { "head": [0.50, 0.16], ... } },
@@ -139,7 +139,7 @@ public final class CharPack {
         Pack p = new Pack();
         p.id = "gx.mascot";
         p.name = "Gx Mascot";
-        p.author = "ZiiJhay";
+        p.author = "CJVFX";
         p.mainFile = "main.webp";
         p.miniFile = "mini.webp";
         List<Anchor> main = new ArrayList<>();

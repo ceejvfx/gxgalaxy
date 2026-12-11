@@ -2,7 +2,7 @@
 <resources>
     <!-- Gx Galaxy theme colors, set by the dark theme in themes.xml.
          Same attribute names as its sister apps (K-Task ZJ,
-         ZiiJhayHatch, ZiiJhayPack) so shared layouts drop in. -->
+         Hatch by CJVFX, Pack by CJVFX) so shared layouts drop in. -->
     <attr name="appBg" format="color" />
     <attr name="appSurface" format="color" />
     <attr name="appInk" format="color" />
