@@ -2,7 +2,7 @@
 
 A game-space booster with a live lobby, per-game profiles, and an in-game floating toolbox. **In development — free to try.**
 
-<img src="docs/icon.png" alt="Gx Galaxy icon" width="160">
+<p align="center"><img src="docs/banner.png" alt="Gx Galaxy banner" width="100%"></p>
 
 **Status: In development — free to try.** Part of the **ZGDNEXT** project brand. Early builds: expect rough edges, and please judge it by real games on real phones.
 
