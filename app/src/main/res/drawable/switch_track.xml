@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Switch track: muted panel when off, the violet-to-cyan
+     boost gradient when on (the mockup's profile toggles). -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true">
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="linear"
+                android:angle="0"
+                android:startColor="#8B5CFF"
+                android:endColor="#0891B2" />
+            <corners android:radius="16dp" />
+            <size
+                android:width="52dp"
+                android:height="32dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#2AFFFFFF" />
+            <corners android:radius="16dp" />
+            <size
+                android:width="52dp"
+                android:height="32dp" />
+        </shape>
+    </item>
+</selector>

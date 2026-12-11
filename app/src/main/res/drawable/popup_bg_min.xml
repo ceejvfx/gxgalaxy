@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Popup surface for the Compact panel style (v0.8): the
+     same solid, fully opaque rule as popup_bg — hardcoded
+     hex only — but flatter: a thin plain violet edge, a flat
+     deep-space fill, and a smaller corner, so pickers take
+     less of the game. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
+            <solid android:color="#5B4C8C" />
+        </shape>
+    </item>
+    <item
+        android:left="1dp"
+        android:top="1dp"
+        android:right="1dp"
+        android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <corners android:radius="13dp" />
+            <solid android:color="#10132A" />
+        </shape>
+    </item>
+</layer-list>

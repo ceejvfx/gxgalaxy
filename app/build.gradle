@@ -1,0 +1,77 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Signing passwords live only in signing/keystore-info.txt
+// (gitignored, never in this file), with STORE_PASSWORD /
+// KEY_PASSWORD environment variables as a fallback.
+def keyInfoFile = file('../signing/keystore-info.txt')
+def keyInfo = keyInfoFile.exists() ? keyInfoFile.text : ''
+def storePwMatcher = (keyInfo =~ /Store password\s*:\s*(\S+)/)
+def keyPwMatcher = (keyInfo =~ /Key password\s*:\s*(\S+)/)
+def storePw = storePwMatcher.find() ? storePwMatcher.group(1) : System.getenv('STORE_PASSWORD')
+def keyPw = keyPwMatcher.find() ? keyPwMatcher.group(1) : System.getenv('KEY_PASSWORD')
+
+android {
+    namespace 'com.cjd.gxgalaxy'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.cjd.gxgalaxy'
+        minSdk 26
+        targetSdk 34
+        versionCode 12
+        versionName '0.12'
+    }
+
+    // Gx Galaxy has its OWN signing key, different from the other
+    // ZiiJhay apps, so every app is fully separate and can be
+    // installed side by side. See signing/keystore-info.txt.
+    signingConfigs {
+        gxgalaxy {
+            storeFile file('../signing/gxgalaxy.keystore')
+            storePassword storePw
+            keyAlias 'gxgalaxy'
+            keyPassword keyPw
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.gxgalaxy
+        }
+        release {
+            signingConfig signingConfigs.gxgalaxy
+            minifyEnabled false
+        }
+    }
+
+    buildFeatures {
+        aidl true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+dependencies {
+    // v0.2: on-device text reading + translation. ML Kit's
+    // bundled text recognition (models in the APK) and the
+    // on-device translator (language packs download once).
+    // The manual sandbox build resolves this same graph from
+    // mlkit-deps/ — see build/manual/build.sh.
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+    implementation 'com.google.mlkit:translate:17.0.3'
+    // v0.5: the family's shell helper (root/Shizuku backend),
+    // the same dependency and version the sibling apps ship.
+    // The manual sandbox build resolves these from
+    // shizuku-deps/ — see build/manual/build.sh.
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}

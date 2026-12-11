@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gx Galaxy mark: a bold G drawn as a thick arc with its
+     crossbar, ringed by a tilted cyan orbit with a small planet
+     on it. Paths and shapes only, no letterforms. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- the G: an almost-full circle, open at the right, with
+         the crossbar running in to the center -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FF8B5CFF"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:pathData="M71.5,39.5 A21,21 0 1,0 75,54 L55,54" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFB18CFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M71.5,39.5 A21,21 0 0,0 62,35.5" />
+
+    <!-- tilted orbit ring around the G -->
+    <group
+        android:rotation="-16"
+        android:pivotX="54"
+        android:pivotY="54">
+        <path
+            android:fillColor="#00000000"
+            android:strokeColor="#FF22D3EE"
+            android:strokeWidth="2.6"
+            android:pathData="M54,54 m-33,0 a33,11.5 0 1,1 66,0 a33,11.5 0 1,1 -66,0" />
+    </group>
+
+    <!-- the planet riding the orbit -->
+    <path
+        android:fillColor="#FF67E8F9"
+        android:pathData="M84,35 m-4.6,0 a4.6,4.6 0 1,1 9.2,0 a4.6,4.6 0 1,1 -9.2,0" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M25,28 m-1.8,0 a1.8,1.8 0 1,1 3.6,0 a1.8,1.8 0 1,1 -3.6,0" />
+</vector>

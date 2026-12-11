@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Gx Galaxy: deep space black, electric violet + cyan,
+         Inter type. One dark theme only — the lobby design is
+         a dark space cockpit in every state. -->
+    <style name="Theme.GxGalaxy" parent="android:Theme.Material.NoActionBar">
+        <item name="android:fontFamily">@font/inter_family</item>
+        <item name="android:colorBackground">#05060F</item>
+        <item name="android:windowBackground">#05060F</item>
+        <item name="android:textColorPrimary">#F2F4FF</item>
+        <item name="android:textColorSecondary">#9AA3C7</item>
+        <item name="android:statusBarColor">#05060F</item>
+        <item name="android:navigationBarColor">#05060F</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="appBg">#05060F</item>
+        <item name="appSurface">#0D1024</item>
+        <item name="appInk">#F2F4FF</item>
+        <item name="appInkSoft">#9AA3C7</item>
+        <item name="appAccent">#8B5CFF</item>
+        <item name="appAccentInk">#FFFFFF</item>
+        <item name="appWarnBg">#2C2308</item>
+        <item name="appWarnInk">#FFD60A</item>
+        <item name="appGood">#34D399</item>
+        <item name="appGoodSoft">#2934D399</item>
+        <item name="appError">#FB4D6D</item>
+        <item name="appLine">#478B5CFF</item>
+        <item name="appAccentSoft">#298B5CFF</item>
+        <item name="appFrost">#E6121838</item>
+        <item name="appSegTrack">#141838</item>
+        <item name="appSegSelected">#6D28D9</item>
+    </style>
+
+</resources>
