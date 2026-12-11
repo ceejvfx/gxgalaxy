@@ -1,5 +1,49 @@
 # Gx Galaxy
 
+A game-space booster with a live lobby, per-game profiles, and an in-game floating toolbox. **In development — free to try.**
+
+<img src="docs/icon.png" alt="Gx Galaxy icon" width="160">
+
+**Status: In development — free to try.** Part of the **ZGDNEXT** project brand. Early builds: expect rough edges, and please judge it by real games on real phones.
+
+## Features
+
+- **Game library with playtime** — your games in one lobby, with a featured game, live gauges, and per-game profiles.
+- **Boost & Play** — hibernates background apps (the K-Task engine) before launching your game, plus auto-boost when a game starts.
+- **Ping test** and session stats, with a session recap / share card after you play.
+- **In-game floating toolbox** — crosshair, FPS / temperature / battery meters, volume and brightness, do-not-disturb and call blocking, screenshot and screen recording (including facecam), mini tools, quick reply, mistouch guard, eye-care filter, ping overlay, magnifier, live graphs, music controls, quick toggles, and a game switcher.
+- **Floating real apps** via freeform windows on Shizuku/root, with built-in mini tools as the fallback.
+- **Per-game profiles** — settings, limits, and playtime self-limits per title.
+- **Macro / auto-clicker and key mapping**, gated behind clear in-app **ban-risk warnings** — some games ban for these, and the app says so before you turn them on.
+- **Root extras** (refresh-rate control, CPU profiles, per-app firewall, per-game DPI, charge control) and **Shizuku extras** (freeze, clear caches); a local-VPN network guard covers non-root phones.
+
+## How it works
+
+Gx Galaxy watches for your games, applies the profile you set for each one, frees memory by hibernating background apps, and floats its toolbox over the game so the tools are one tap away without leaving the match. Everything runs on-device — there is no cloud backend; the only network use is checking GitHub releases for updates.
+
+## Requirements
+
+- Android 8.0 or newer.
+- **No root needed** for the library, boost, toolbox, and profiles. Root/Shizuku unlock the extras noted above (freeform floating apps, freeze, firewall, and similar).
+- Overlay ("draw over other apps") permission for the in-game toolbox.
+
+## Download
+
+Get Gx Galaxy through **ZiiJhay Hub**, or directly from the public releases catalogue:
+<https://github.com/ziijhayvfx/ziijhay-apps>
+
+Downloads there are SHA-256 verified by the Hub before install.
+
+## Credit
+
+Made by Carl Justine Dagohoy / ZiiJHayy
+
+---
+
+## Development notes & changelog
+
+The original project notes follow, preserved in full.
+
 Carl's own game space, in the ZiiJhay family style: a Lobby
 with your featured game and live gauges, a game library with a
 profile per game, and an in-game bar — crosshair, chips,
