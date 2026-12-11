@@ -77,13 +77,83 @@ public class MainActivity extends Activity {
      *  watcher's end-of-session recap notification, Wave 4). */
     public static final String EXTRA_RECAP = "recap";
 
-    static final int VIOLET = 0xFF8B5CF6;
-    static final int CYAN = 0xFF22D3EE;
-    static final int BG = 0xFF05060F;
-    static final int CARD = 0xFF111526;
-    static final int TEXT = 0xFFF4F4F8;
-    static final int MUTED = 0xFF9BA3B8;
-    static final int DANGER = 0xFFF87171;
+    // Palette (v0.15): resolved once in onCreate from the
+    // Appearance choice (Light/Dark/System) and the accent
+    // pick, before any view is built. CYAN is the accent
+    // slot — tabs, links and highlights wear the accent.
+    static int VIOLET = 0xFF8B5CF6;
+    static int CYAN = 0xFF22D3EE;
+    static int BG = 0xFF05060F;
+    static int CARD = 0xFF111526;
+    static int TEXT = 0xFFF4F4F8;
+    static int MUTED = 0xFF9BA3B8;
+    static int DANGER = 0xFFF87171;
+    static boolean lightMode = false;
+
+    /** Resolve appearance + accent into the palette and the
+     *  window theme. Called first in onCreate; changing the
+     *  choice recreates the activity so every page repaints
+     *  honestly. The in-game overlay keeps its dark palette
+     *  in every mode. */
+    private void applyAppearance() {
+        GxStore store = GxStore.of(this);
+        boolean night = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        lightMode = Appearance.isLight(store.appearance(), night);
+        int accent = LobbyTheme.accent(store.lobbyAccent());
+        UiAnim.userEnabled = store.animationsOn();
+        if (lightMode) {
+            setTheme(R.style.Theme_GxGalaxy_Light);
+            BG = 0xFFF4F5FB;
+            CARD = 0xFFFFFFFF;
+            TEXT = 0xFF14172B;
+            MUTED = 0xFF5A6284;
+            DANGER = 0xFFE11D48;
+            // Darken bright accents so text stays readable
+            // on white (cyan/amber/emerald need it most).
+            CYAN = shade(accent, 0.62f);
+            VIOLET = shade(accent, 0.8f);
+        } else {
+            setTheme(R.style.Theme_GxGalaxy);
+            BG = 0xFF05060F;
+            CARD = 0xFF111526;
+            TEXT = 0xFFF4F4F8;
+            MUTED = 0xFF9BA3B8;
+            DANGER = 0xFFF87171;
+            CYAN = accent;
+            VIOLET = 0xFF8B5CF6;
+        }
+    }
+
+    private static int shade(int argb, float f) {
+        int r = (int) (((argb >> 16) & 0xFF) * f);
+        int g = (int) (((argb >> 8) & 0xFF) * f);
+        int b = (int) ((argb & 0xFF) * f);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    /** True when the phone has a usable internet connection
+     *  right now. Only the clearly-labelled online features
+     *  (AI Chat, mini browser, update check, ping) care —
+     *  everything else works offline and never asks. */
+    private boolean isOnline() {
+        try {
+            android.net.ConnectivityManager cm =
+                    (android.net.ConnectivityManager)
+                            getSystemService(CONNECTIVITY_SERVICE);
+            if (cm == null) return false;
+            android.net.Network net = cm.getActiveNetwork();
+            if (net == null) return false;
+            android.net.NetworkCapabilities caps =
+                    cm.getNetworkCapabilities(net);
+            return caps != null && caps.hasCapability(
+                    android.net.NetworkCapabilities
+                            .NET_CAPABILITY_INTERNET);
+        } catch (Throwable e) {
+            return false;
+        }
+    }
 
     private final Handler ui = new Handler(Looper.getMainLooper());
     private FrameLayout pageHost;
@@ -158,10 +228,16 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        applyAppearance();
         super.onCreate(savedInstanceState);
         Window w = getWindow();
         w.setStatusBarColor(BG);
         w.setNavigationBarColor(BG);
+        if (lightMode) {
+            w.getDecorView().setSystemUiVisibility(
+                    View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                            | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
 
         // The watcher crash-loop guard comes FIRST (see
         // WatcherGuard): if a previous watcher start never
@@ -201,6 +277,22 @@ public class MainActivity extends Activity {
         handleIntent(getIntent());
         showTab(getIntent() != null
                 ? getIntent().getIntExtra(EXTRA_TAB, 0) : 0);
+
+        // What's new (v0.15): once after an update, never on
+        // a fresh install (the wizard is that first run) and
+        // never twice. Settings -> About can reopen it.
+        if (WhatsNew.shouldShow(guardStore.whatsNewSeen(),
+                WhatsNew.CURRENT, guardStore.wizardDone())
+                && detailPkg == null) {
+            guardStore.setWhatsNewSeen(WhatsNew.CURRENT);
+            ui.postDelayed(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    showWhatsNew();
+                }
+            }, 600);
+        } else if (!guardStore.wizardDone()) {
+            guardStore.setWhatsNewSeen(WhatsNew.CURRENT);
+        }
 
         // First run (v0.11): the setup wizard opens over the
         // Lobby — unless a deep link already opened a page.
@@ -387,6 +479,7 @@ public class MainActivity extends Activity {
             item.setTag("tab_" + i);
             item.setContentDescription(labels[i] + " tab");
             item.setOnClickListener(v -> {
+                GxHaptics.tap(v);
                 detailPkg = null;
                 showTab(tab);
             });
@@ -432,6 +525,10 @@ public class MainActivity extends Activity {
         paintTabs();
         applyOrientation();
         UiAnim.fadeIn(page);
+        UiAnim.attachPressables(page);
+        if (page.getTag() instanceof LinearLayout) {
+            UiAnim.stagger((LinearLayout) page.getTag());
+        }
     }
 
     private void openPage(View page) {
@@ -439,6 +536,10 @@ public class MainActivity extends Activity {
         pageHost.addView(page);
         applyOrientation();
         UiAnim.slideInPage(page, true);
+        UiAnim.attachPressables(page);
+        if (page.getTag() instanceof LinearLayout) {
+            UiAnim.stagger((LinearLayout) page.getTag());
+        }
     }
 
     /**
@@ -485,7 +586,10 @@ public class MainActivity extends Activity {
         t.setTextColor(CYAN);
         t.setTextSize(15);
         t.setPadding(0, dp(2), 0, dp(12));
-        t.setOnClickListener(v -> back.run());
+        t.setOnClickListener(v -> {
+            GxHaptics.tap(v);
+            back.run();
+        });
         return t;
     }
 
@@ -566,7 +670,10 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
         lp.topMargin = dp(10);
         b.setLayoutParams(lp);
-        b.setOnClickListener(click);
+        b.setOnClickListener(v -> {
+            GxHaptics.tap(v);
+            if (click != null) click.onClick(v);
+        });
         return b;
     }
 
@@ -581,7 +688,10 @@ public class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
         lp.topMargin = dp(8);
         b.setLayoutParams(lp);
-        b.setOnClickListener(click);
+        b.setOnClickListener(v -> {
+            GxHaptics.tap(v);
+            if (click != null) click.onClick(v);
+        });
         return b;
     }
 
@@ -599,7 +709,10 @@ public class MainActivity extends Activity {
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         Switch sw = new Switch(this);
         sw.setChecked(initial);
-        sw.setOnCheckedChangeListener((b, checked) -> onChange.accept(checked));
+        sw.setOnCheckedChangeListener((b, checked) -> {
+            GxHaptics.tap(b);
+            onChange.accept(checked);
+        });
         row.addView(sw);
         return row;
     }
@@ -670,6 +783,13 @@ public class MainActivity extends Activity {
         FrameLayout themed = new FrameLayout(this);
         GxStore themeStore = GxStore.of(this);
         View backdrop = wallpaperBackdrop(themeStore);
+        if (backdrop == null && lightMode) {
+            // Light appearance: the dark starfield would fight
+            // the light pages, so the Lobby rests on the plain
+            // light background (a custom wallpaper still wins).
+            backdrop = new View(this);
+            backdrop.setBackgroundColor(BG);
+        }
         if (backdrop == null) {
             backdrop = new StarfieldView(this,
                     LobbyTheme.theme(themeStore.lobbyTheme()));
@@ -1004,7 +1124,7 @@ public class MainActivity extends Activity {
             for (GameData.GameInfo g : lib) {
                 if (g.lastUsedMs > recent.lastUsedMs) recent = g;
             }
-            GameStore.setSelectedGame(store, recent.pkg);
+            GameStore.setSelectedGame(store, recent.pkg); GxTileService.refresh(this);
         }
         List<String> pkgs = new ArrayList<>();
         for (GameData.GameInfo g : lib) pkgs.add(g.pkg);
@@ -1217,7 +1337,7 @@ public class MainActivity extends Activity {
             nm.setGravity(Gravity.CENTER);
             tile.addView(nm);
             tile.setOnClickListener(v -> {
-                GameStore.setSelectedGame(GxStore.of(this), g.pkg);
+                GameStore.setSelectedGame(GxStore.of(this), g.pkg); GxTileService.refresh(this);
                 showTab(0);
             });
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
@@ -1476,7 +1596,7 @@ public class MainActivity extends Activity {
         line.setGravity(Gravity.CENTER);
         tile.addView(line);
         tile.setOnClickListener(v -> {
-            GameStore.setSelectedGame(GxStore.of(this), g.pkg);
+            GameStore.setSelectedGame(GxStore.of(this), g.pkg); GxTileService.refresh(this);
             showTab(0);
         });
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -1533,7 +1653,7 @@ public class MainActivity extends Activity {
         tlp.leftMargin = dp(10);
         row.addView(texts, tlp);
         row.setOnClickListener(v -> {
-            GameStore.setSelectedGame(GxStore.of(this), g.pkg);
+            GameStore.setSelectedGame(GxStore.of(this), g.pkg); GxTileService.refresh(this);
             showTab(0);
         });
         return row;
@@ -1905,6 +2025,17 @@ public class MainActivity extends Activity {
                 }
             }
             Boost.Result r = null;
+            if (!prof.boostOnLaunch) {
+                // Profile says no boost for this game: launch
+                // straight away, everything else still applies.
+                ui.post(() -> {
+                    result.setText("Boost off for this game — "
+                            + "launching");
+                    targetPct[0] = 100;
+                    finished[0] = true;
+                });
+                return;
+            }
             try {
                 r = Boost.run(this, pkg);
             } catch (Throwable bad) {
@@ -2021,6 +2152,17 @@ public class MainActivity extends Activity {
         Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
         if (launch == null) {
             toast("That game cannot be opened.");
+            return;
+        }
+        if (!profile.overlayOnLaunch) {
+            // Profile says no game bar for this game.
+            launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                startActivity(launch);
+            } catch (Throwable refused) {
+                toast("That game could not be opened — it may have "
+                        + "been uninstalled or disabled.");
+            }
             return;
         }
         // Overlay now; the watcher (if on) keeps it in step.
@@ -2285,6 +2427,37 @@ public class MainActivity extends Activity {
 
         col.addView(sectionTitle("Profile — applied automatically"));
         LinearLayout pc = card();
+        pc.addView(body("Saved for this game only, and applied "
+                + "every time it launches — from Boost & Play or "
+                + "opened directly with the watcher on.", MUTED, 12));
+        pc.addView(switchRow("Boost on launch",
+                "Boost & Play frees memory before this game "
+                        + "opens. Off: it launches straight away; "
+                        + "the rest of this profile still applies.",
+                profile.boostOnLaunch, on -> {
+                    profile.boostOnLaunch = on;
+                    GameStore.saveProfile(store, pkg, profile);
+                }));
+        pc.addView(switchRow("Game bar on launch",
+                "The overlay — bar, chips, crosshair, companion "
+                        + "— comes up with this game. Off: none of "
+                        + "it appears until you turn this back on.",
+                profile.overlayOnLaunch, on -> {
+                    profile.overlayOnLaunch = on;
+                    GameStore.saveProfile(store, pkg, profile);
+                }));
+        pc.addView(switchRow("FPS overlay",
+                "A small frame-rate pill over this game. With "
+                        + "Shizuku or Root it shows true game FPS "
+                        + "(measured by gfxinfo). Without a helper "
+                        + "no app can read another game's FPS, so "
+                        + "the pill honestly shows the display's "
+                        + "measured cadence, labelled \"not game "
+                        + "FPS\".",
+                profile.fpsOverlayOn, on -> {
+                    profile.fpsOverlayOn = on;
+                    GameStore.saveProfile(store, pkg, profile);
+                }));
         pc.addView(switchRow("Crosshair", "Shown over the game, centred.",
                 profile.crosshairOn, on -> {
                     profile.crosshairOn = on;
@@ -5555,6 +5728,35 @@ public class MainActivity extends Activity {
                 + "original gradients and starfields, no images. Themes "
                 + "dress the Lobby only: the game bar and wings keep "
                 + "the family violet and cyan.", MUTED, 12.5f));
+        col.addView(sectionTitle("Appearance — Light, Dark, System"));
+        LinearLayout appearanceCard = card();
+        appearanceCard.addView(body("Dark is the deep-space "
+                + "cockpit Gx Galaxy started as. Light brightens "
+                + "the app's own pages; System follows your "
+                + "phone. The in-game bar stays dark in every "
+                + "mode — it sits over games, where a light panel "
+                + "would glare.", MUTED, 12.5f));
+        LinearLayout appearanceRow = new LinearLayout(this);
+        appearanceRow.setOrientation(LinearLayout.HORIZONTAL);
+        int curAppearance = store.appearance();
+        for (int i = 0; i < Appearance.NAMES.length; i++) {
+            final int mode = i;
+            Button b = new Button(this);
+            b.setText(Appearance.NAMES[i]);
+            b.setAllCaps(false);
+            b.setBackgroundResource(i == curAppearance
+                    ? R.drawable.btn_primary : R.drawable.btn_soft);
+            b.setTextColor(i == curAppearance ? Color.WHITE : TEXT);
+            b.setOnClickListener(v -> {
+                if (mode == store.appearance()) return;
+                store.setAppearance(mode);
+                recreate();
+            });
+            appearanceRow.addView(b, new LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        }
+        appearanceCard.addView(appearanceRow);
+        col.addView(appearanceCard);
         col.addView(sectionTitle("Custom wallpaper — your own video or GIF"));
         LinearLayout wpc = card();
         String wpUri = store.lobbyWallpaperUri();
@@ -5605,28 +5807,34 @@ public class MainActivity extends Activity {
             c.addView(use);
             col.addView(c);
         }
-        col.addView(sectionTitle("Accent — ring, gauges, BOOST & PLAY"));
+        col.addView(sectionTitle("Accent — ring, gauges, BOOST & PLAY, tabs"));
         LinearLayout accents = card();
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
         int curAcc = store.lobbyAccent();
-        for (int i = 0; i < LobbyTheme.ACCENTS.length; i++) {
-            final int idx = i;
-            Button b = new Button(this);
-            b.setText(LobbyTheme.ACCENT_NAMES[i]);
-            b.setAllCaps(false);
-            b.setBackgroundResource(i == curAcc
-                    ? R.drawable.btn_primary : R.drawable.btn_soft);
-            b.setTextColor(i == curAcc ? Color.WHITE
-                    : LobbyTheme.ACCENTS[i]);
-            b.setOnClickListener(v -> {
-                store.setLobbyAccent(idx);
-                openPage(themePage());
-            });
-            row.addView(b, new LinearLayout.LayoutParams(
-                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        for (int r = 0; r < 2; r++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int c = 0; c < 3; c++) {
+                final int idx = r * 3 + c;
+                if (idx >= LobbyTheme.ACCENTS.length) break;
+                Button b = new Button(this);
+                b.setText(LobbyTheme.ACCENT_NAMES[idx]);
+                b.setAllCaps(false);
+                b.setBackgroundResource(idx == curAcc
+                        ? R.drawable.btn_primary : R.drawable.btn_soft);
+                b.setTextColor(idx == curAcc ? Color.WHITE
+                        : (lightMode
+                                ? shade(LobbyTheme.ACCENTS[idx], 0.62f)
+                                : LobbyTheme.ACCENTS[idx]));
+                b.setOnClickListener(v -> {
+                    if (idx == store.lobbyAccent()) return;
+                    store.setLobbyAccent(idx);
+                    recreate();
+                });
+                row.addView(b, new LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            }
+            accents.addView(row);
         }
-        accents.addView(row);
         col.addView(accents);
         return page;
     }
@@ -6187,6 +6395,21 @@ public class MainActivity extends Activity {
             TextView t = body(report, TEXT, 12);
             t.setTextIsSelectable(true);
             c.addView(t);
+            c.addView(softButton("Copy this report", v -> {
+                android.content.ClipboardManager cm =
+                        (android.content.ClipboardManager)
+                                getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null) {
+                    cm.setPrimaryClip(android.content.ClipData
+                            .newPlainText("Gx Galaxy crash report",
+                                    report));
+                    GxHaptics.confirm(v);
+                    toast("Crash report copied — paste it "
+                            + "anywhere to send it.");
+                } else {
+                    toast("Copy is not available on this phone.");
+                }
+            }));
             c.addView(softButton("Share this report", v -> {
                 Intent share = new Intent(Intent.ACTION_SEND);
                 share.setType("text/plain");
@@ -7502,8 +7725,12 @@ public class MainActivity extends Activity {
         final GxStore store = GxStore.of(this);
         View page = pageColumn();
         final LinearLayout col = columnOf(page);
-        col.addView(backRow("AI Chat — your own key",
+        col.addView(backRow("AI Chat — online only, your own key",
                 () -> showTab(2)));
+        col.addView(body("Online only: this page talks to the "
+                + "endpoint below over the internet. Everything "
+                + "else in Gx Galaxy works offline — online just "
+                + "makes it better.", CYAN, 12.5f));
         final List<AiChat.Msg> convo = new ArrayList<>();
         final LinearLayout setup = card();
         setup.addView(body("Bring your own key: paste an API "
@@ -7563,6 +7790,17 @@ public class MainActivity extends Activity {
             if (!AiChat.keyUsable(store.aiKey())) {
                 toast("Add your API key above first — "
                         + "Gx Galaxy ships without one.");
+                return;
+            }
+            String ep = AiChat.cleanEndpoint(store.aiEndpoint());
+            boolean localEp = ep != null && (ep.contains("://localhost")
+                    || ep.contains("://127.0.0.1")
+                    || ep.contains("://192.168.")
+                    || ep.contains("://10."));
+            if (!localEp && !isOnline()) {
+                toast("You are offline — AI Chat is online only. "
+                        + "Everything else in Gx Galaxy keeps "
+                        + "working.");
                 return;
             }
             input.setText("");
@@ -7751,7 +7989,7 @@ public class MainActivity extends Activity {
             detailPkg = "templates";
             openPage(templatesPage());
         }));
-        col.addView(softButton("Lobby theme — backgrounds & accent", v -> {
+        col.addView(softButton("Appearance & Lobby theme — Light/Dark/System, accent", v -> {
             detailPkg = "theme";
             openPage(themePage());
         }));
@@ -7779,7 +8017,7 @@ public class MainActivity extends Activity {
             detailPkg = "album";
             openPage(albumPage());
         }));
-        col.addView(softButton("AI Chat — your own key", v -> {
+        col.addView(softButton("AI Chat — online only, your own key", v -> {
             detailPkg = "aichat";
             openPage(aiChatPage());
         }));
@@ -7803,6 +8041,21 @@ public class MainActivity extends Activity {
                         + "shows it.",
                 GxStore.of(this).launchAnim(),
                 on -> GxStore.of(this).setLaunchAnim(on)));
+        feel.addView(switchRow("Haptics",
+                "A small tap of feedback on buttons, tabs and "
+                        + "switches. Your phone's own touch-"
+                        + "feedback setting still wins.",
+                GxStore.of(this).hapticsOn(),
+                on -> GxStore.of(this).setHapticsOn(on)));
+        feel.addView(switchRow("Animations",
+                "Page slides, press feedback and rows rising "
+                        + "in. Off — or the phone's animator "
+                        + "scale off — and everything is still.",
+                GxStore.of(this).animationsOn(),
+                on -> {
+                    GxStore.of(this).setAnimationsOn(on);
+                    UiAnim.userEnabled = on;
+                }));
         feel.addView(switchRow("UI sounds",
                 "Small soft blips when the game bar opens and when "
                         + "a tile is tapped. Off by default — the bar "
@@ -7826,6 +8079,36 @@ public class MainActivity extends Activity {
                     }
                 }));
         col.addView(c1);
+
+        col.addView(sectionTitle("Offline first"));
+        LinearLayout offlineCard = card();
+        offlineCard.addView(body("Works offline — online just "
+                + "makes it better.", TEXT, 14));
+        offlineCard.addView(body("The Lobby, library, profiles, "
+                + "boost, game bar, crosshair, chips, recording, "
+                + "macros and stats all run on this phone — no "
+                + "account, no connection needed, nothing nags "
+                + "or blocks when you are offline. Being online "
+                + "only adds: update checks, AI Chat (your own "
+                + "key), the mini browser, and the ping reading "
+                + "in the chips. Those say \"online only\" "
+                + "where they live, and degrade quietly without "
+                + "a connection.", MUTED, 12.5f));
+        offlineCard.addView(body(isOnline()
+                ? "Right now: online."
+                : "Right now: offline — everything above still "
+                        + "works.", CYAN, 12.5f));
+        col.addView(offlineCard);
+
+        col.addView(sectionTitle("Quick Settings tile"));
+        LinearLayout tileCard = card();
+        tileCard.addView(body("Add the \"Gx game bar\" tile to "
+                + "your Quick Settings shade (edit tiles, drag "
+                + "it in) and one tap toggles the game bar for "
+                + "the game picked in the Lobby — Boost lives "
+                + "in the bar as Optimize. No game picked yet, "
+                + "the tile opens Gx Galaxy instead.", MUTED, 12.5f));
+        col.addView(tileCard);
 
         col.addView(sectionTitle("All sessions"));
         LinearLayout c2 = card();
@@ -7910,6 +8193,8 @@ public class MainActivity extends Activity {
                 + "\nIn development — early build, free to try"
                 + "\nMade by Carl Justine Dagohoy\nCJVFX · ZGDNEXT", TEXT, 14);
         about.addView(credit);
+        about.addView(softButton("What's new in this version",
+                v -> showWhatsNew()));
         about.addView(softButton("Check for updates", v -> {
             toast("Checking…");
             UpdateChecker.checkNow(this, (result, entry) -> ui.post(() -> {
@@ -7993,6 +8278,18 @@ public class MainActivity extends Activity {
             pendingCapturePkg = null;
             ui.postDelayed(() -> launchGame(pkg), 400);
         }
+    }
+
+    /** What's new (v0.15): the release list in a dialog. */
+    private void showWhatsNew() {
+        new AlertDialog.Builder(this)
+                .setTitle(WhatsNew.TITLE)
+                .setMessage(WhatsNew.body()
+                        + "\n\nIn development — early build, "
+                        + "free to try. Made by Carl Justine "
+                        + "Dagohoy · CJVFX · ZGDNEXT")
+                .setPositiveButton("Got it", null)
+                .show();
     }
 
     private void showUpdateDialog(final Catalogue.Entry entry) {
