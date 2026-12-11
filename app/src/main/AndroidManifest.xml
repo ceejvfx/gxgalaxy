@@ -266,5 +266,23 @@
                 android:value="cct" />
         </service>
 
+
+        <!-- Quick Settings tile (v0.15): toggles the game bar
+             for the Lobby's picked game from the shade. The
+             user adds it in the tile editor. -->
+        <service
+            android:name=".GxTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_gx"
+            android:label="Gx game bar"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
+
     </application>
 </manifest>
