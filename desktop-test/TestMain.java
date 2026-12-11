@@ -47,6 +47,9 @@ import com.cjd.gxgalaxy.CareerStats;
 import com.cjd.gxgalaxy.LaunchSteps;
 import com.cjd.gxgalaxy.ScreenModes;
 import com.cjd.gxgalaxy.WizardFlow;
+import com.cjd.gxgalaxy.Appearance;
+import com.cjd.gxgalaxy.WhatsNew;
+import com.cjd.gxgalaxy.FrameMeter;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -165,6 +168,7 @@ public class TestMain {
         testLaunchSteps();
         testAchievements();
         testCareerStats();
+        testV15();
         System.out.println(failures == 0
                 ? "ALL CHECKS PASSED"
                 : failures + " CHECK(S) FAILED");
@@ -1327,8 +1331,8 @@ public class TestMain {
                 && LobbyTheme.theme(99)
                         == LobbyTheme.THEMES[LobbyTheme.THEMES.length - 1],
                 "theme lookup clamps instead of crashing");
-        check(LobbyTheme.ACCENTS.length == 3
-                && LobbyTheme.ACCENT_NAMES.length == 3,
+        check(LobbyTheme.ACCENTS.length == 6
+                && LobbyTheme.ACCENT_NAMES.length == 6,
                 "three accents, each named");
         boolean pairOk = true;
         for (int i = 0; i < LobbyTheme.ACCENTS.length; i++) {
@@ -3412,6 +3416,77 @@ public class TestMain {
                         && !anon.contains("{name}"),
                 "a blank name falls back to a plain session line, "
                         + "never a greeting with a hole in it");
+    }
+
+    private static void testV15() {
+        System.out.println("v0.15 appearance / what's new / FPS / profile:");
+        check(Appearance.clamp(-1) == Appearance.DARK
+                && Appearance.clamp(99) == Appearance.DARK
+                && Appearance.name(Appearance.SYSTEM).equals("System"),
+                "appearance clamps to Dark, names resolve");
+        check(!Appearance.isLight(Appearance.DARK, false)
+                && Appearance.isLight(Appearance.LIGHT, true)
+                && Appearance.isLight(Appearance.SYSTEM, false)
+                && !Appearance.isLight(Appearance.SYSTEM, true),
+                "Light/Dark/System resolve against the phone's night mode");
+        check(WhatsNew.shouldShow(0, 15, true)
+                && WhatsNew.shouldShow(14, 15, true)
+                && !WhatsNew.shouldShow(15, 15, true)
+                && !WhatsNew.shouldShow(0, 15, false),
+                "what's new shows once after an update, never fresh");
+        check(WhatsNew.body().contains("Works offline")
+                && WhatsNew.ITEMS.length >= 6,
+                "what's new carries the offline-first line");
+        FrameMeter m = new FrameMeter();
+        long t0 = 1_000_000_000L;
+        for (int i = 0; i <= 60; i++) {
+            m.addFrame(t0 + i * 16_666_667L);
+        }
+        int fps = m.fps(t0 + 60 * 16_666_667L);
+        check(fps >= 58 && fps <= 62,
+                "60 Hz frame times measure ~60 fps (" + fps + ")");
+        check(m.fps(t0 + 5_000_000_000L) == -1,
+                "a stale meter says nothing, not a frozen number");
+        FrameMeter sparse = new FrameMeter();
+        sparse.addFrame(t0);
+        sparse.addFrame(t0 + 16_000_000L);
+        check(sparse.fps(t0 + 16_000_000L) == -1,
+                "too few frames reads as no data");
+        check(FrameMeter.label(90, 120, 120f)
+                        .contains("Game FPS 90")
+                && FrameMeter.label(-1, 120, 120f)
+                        .contains("not game FPS")
+                && FrameMeter.label(-1, -1, 60f)
+                        .contains("not game FPS")
+                && FrameMeter.label(-1, -1, 0f)
+                        .contains("Shizuku"),
+                "FPS label never dresses display cadence as game FPS");
+        GameStore.Profile fresh = new GameStore.Profile();
+        check(fresh.boostOnLaunch && fresh.overlayOnLaunch
+                && !fresh.fpsOverlayOn,
+                "v0.15 profile defaults keep old behaviour");
+        GameStore.Profile old = GameStore.profileFromJson(
+                "{\"perfMode\":2}");
+        check(old.boostOnLaunch && old.overlayOnLaunch
+                && !old.fpsOverlayOn,
+                "an older profile loads with v0.15 defaults");
+        GameStore.Profile p = new GameStore.Profile();
+        p.boostOnLaunch = false;
+        p.overlayOnLaunch = false;
+        p.fpsOverlayOn = true;
+        GameStore.Profile back = GameStore.profileFromJson(
+                GameStore.profileToJson(p));
+        check(back.equals(p)
+                && !back.boostOnLaunch && !back.overlayOnLaunch
+                && back.fpsOverlayOn,
+                "per-game boost/bar/FPS switches round-trip");
+        MapKv kv = new MapKv();
+        GameStore.saveProfile(kv, "com.example.a", p);
+        check(!GameStore.loadProfile(kv, "com.example.a")
+                        .boostOnLaunch
+                && GameStore.loadProfile(kv, "com.example.b")
+                        .boostOnLaunch,
+                "profile switches persist per package");
     }
 
     private static void testCareerStats() {
