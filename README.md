@@ -362,7 +362,7 @@ and blocking traffic is all it does.
 
 The family pattern: at most once a day, online only, the app
 reads the shared catalogue
-(`https://raw.githubusercontent.com/ziijhayvfx/ziijhay-apps/main/catalogue.json`),
+(`https://raw.githubusercontent.com/ceejvfx/ceejvfx-apps/main/catalogue.json`),
 matches its entry by package name (`com.cjd.gxgalaxy` — the
 catalogue's "gxgalaxy" entry), and offers a newer version
 once (Update now / Later / Skip this version), verifying the
