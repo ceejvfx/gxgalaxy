@@ -160,6 +160,34 @@ public class OverlayService extends Service {
     private long pillPrevMs;
     private int pillTicks;
     private TextView chipsView;
+    // FPS overlay pill (v0.15): per-game switch; true game
+    // FPS from the helper when live, otherwise the measured
+    // display cadence from Choreographer, labelled honestly.
+    private TextView fpsPillView;
+    private final FrameMeter frameMeter = new FrameMeter();
+    private boolean fpsPillRunning;
+    private final android.view.Choreographer.FrameCallback
+            fpsFrameCallback = new android.view.Choreographer
+                    .FrameCallback() {
+                @Override
+                public void doFrame(long frameTimeNanos) {
+                    if (!fpsPillRunning) return;
+                    frameMeter.addFrame(frameTimeNanos);
+                    android.view.Choreographer.getInstance()
+                            .postFrameCallback(this);
+                }
+            };
+    private final Runnable fpsPillTick = new Runnable() {
+        @Override
+        public void run() {
+            if (!fpsPillRunning || fpsPillView == null) return;
+            int trueFps = fpsSource == null ? -1 : fpsSource.fps();
+            int measured = frameMeter.fps(System.nanoTime());
+            fpsPillView.setText(FrameMeter.label(trueFps,
+                    measured, refreshRate));
+            ui.postDelayed(this, 1000);
+        }
+    };
     private WindowManager.LayoutParams chipsParams;
     private CrosshairView crosshairView;
     private View eyeCareView;
@@ -732,6 +760,9 @@ public class OverlayService extends Service {
         if (profile != null && profile.chipsOn) {
             step("chips", this::showChips);
         }
+        if (profile != null && profile.fpsOverlayOn) {
+            step("fps overlay", this::showFpsPill);
+        }
         step("companion", this::showCompanion);
         step("input triggers", this::showTriggers);
         step("ai trigger watch", this::startAiWatch);
@@ -782,6 +813,7 @@ public class OverlayService extends Service {
         }
         sessionShown = true;
         sessionShownAt = System.currentTimeMillis();
+        GxTileService.refresh(this);
         CrashLog.sessionNote = "in session: " + gamePkg
                 + (manualMode ? " (bar opened from the app)"
                         : " (watcher/boost session)");
@@ -1018,6 +1050,8 @@ public class OverlayService extends Service {
     private void hideAll() {
         sessionShown = false;
         stopFpsSampler();
+        hideFpsPill();
+        GxTileService.refresh(this);
         releaseWifiLock();
         ticking = false;
         removeView(handleView);
@@ -1860,6 +1894,51 @@ public class OverlayService extends Service {
             }
         });
         addView(triggerStrip, p);
+    }
+
+    // FPS overlay (v0.15) ------------------------------------------------
+    // Choreographer frame times measure the DISPLAY's cadence
+    // as it reaches this app — never the game's own frame
+    // rate. FrameMeter.label keeps the two apart in words:
+    // "Game FPS n (measured, gfxinfo)" only when the shell
+    // helper feeds a true reading, otherwise "Display n fps
+    // measured · not game FPS".
+
+    private void showFpsPill() {
+        hideFpsPill();
+        fpsPillView = new TextView(this);
+        fpsPillView.setTextColor(TEXT);
+        fpsPillView.setTextSize(11.5f);
+        fpsPillView.setTypeface(Typeface.DEFAULT_BOLD);
+        fpsPillView.setPadding(dp(10), dp(5), dp(10), dp(5));
+        fpsPillView.setBackgroundResource(R.drawable.chip_bg);
+        fpsPillView.setText(FrameMeter.label(-1, -1, refreshRate));
+        WindowManager.LayoutParams lp = overlayParams(
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.x = dp(10);
+        lp.y = dp(44);
+        addView(fpsPillView, lp);
+        frameMeter.reset();
+        fpsPillRunning = true;
+        android.view.Choreographer.getInstance()
+                .postFrameCallback(fpsFrameCallback);
+        ui.post(fpsPillTick);
+    }
+
+    private void hideFpsPill() {
+        fpsPillRunning = false;
+        ui.removeCallbacks(fpsPillTick);
+        try {
+            android.view.Choreographer.getInstance()
+                    .removeFrameCallback(fpsFrameCallback);
+        } catch (Throwable ignored) {
+        }
+        removeView(fpsPillView);
+        fpsPillView = null;
     }
 
     // Chips -------------------------------------------------------------
@@ -3062,6 +3141,7 @@ public class OverlayService extends Service {
         col.setLayoutParams(lp);
         col.setOnClickListener(v -> {
             GxSounds.tileTap(this);
+            GxHaptics.tap(v);
             if (click != null) click.onClick(v);
         });
         addPressFx(col);
@@ -6028,11 +6108,40 @@ public class OverlayService extends Service {
                 break;
             }
             case "browser": {
-                MiniWindow m = createMini(false, "browser", "Mini browser");
+                MiniWindow m = createMini(false, "browser",
+                        "Mini browser — online only");
                 LinearLayout body = miniBody(m);
+                TextView note = new TextView(this);
+                note.setText("Online only — the mini browser "
+                        + "needs the internet. The rest of the "
+                        + "game bar works offline.");
+                note.setTextColor(MUTED);
+                note.setTextSize(11.5f);
+                body.addView(note);
                 WebView wv = new WebView(this);
                 wv.setTag("stretch");
                 wv.getSettings().setJavaScriptEnabled(true);
+                wv.setWebViewClient(new android.webkit
+                        .WebViewClient() {
+                    @Override
+                    public void onReceivedError(WebView view,
+                            android.webkit.WebResourceRequest req,
+                            android.webkit.WebResourceError err) {
+                        if (req != null && req.isForMainFrame()) {
+                            view.loadData("<body style='background:"
+                                    + "#111526;color:#F4F4F8;"
+                                    + "font-family:sans-serif;"
+                                    + "padding:16px'>"
+                                    + "<h3>You are offline</h3>"
+                                    + "<p>The mini browser is "
+                                    + "online only. Close it and "
+                                    + "keep playing — the game bar, "
+                                    + "boost and tools all work "
+                                    + "offline.</p></body>",
+                                    "text/html", "UTF-8");
+                        }
+                    }
+                });
                 wv.loadUrl("https://duckduckgo.com/html/");
                 body.addView(wv, new LinearLayout.LayoutParams(
                         WindowManager.LayoutParams.MATCH_PARENT, dp(320)));
