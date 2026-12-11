@@ -67,6 +67,9 @@ set -e
     $SRC/Achievements.java \
     $SRC/CareerStats.java \
     $SRC/Catalogue.java \
+    $SRC/Appearance.java \
+    $SRC/WhatsNew.java \
+    $SRC/FrameMeter.java \
     desktop-test/TestMain.java \
     desktop-test/CatalogueMain.java
 
