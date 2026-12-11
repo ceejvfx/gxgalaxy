@@ -164,6 +164,21 @@ public final class GameStore {
          *  app's private files, cropped from the screen by
          *  the capture flow. "" = no template yet. */
         public String aiTemplate = "";
+        /** Boost on launch (v0.15): Boost & Play runs the
+         *  boost for this game. Off = launch straight away,
+         *  profile still applied. Default on (the old
+         *  behaviour for every existing profile). */
+        public boolean boostOnLaunch = true;
+        /** Game bar on launch (v0.15): the overlay comes up
+         *  with this game. Off = no bar, no chips, no
+         *  crosshair until it is turned back on here.
+         *  Default on (the old behaviour). */
+        public boolean overlayOnLaunch = true;
+        /** FPS overlay (v0.15): a small frame-rate pill over
+         *  this game. True game FPS only with the shell
+         *  helper; without it the pill shows the measured
+         *  display cadence, labelled as not game FPS. */
+        public boolean fpsOverlayOn = false;
 
         @Override
         public boolean equals(Object o) {
@@ -212,7 +227,10 @@ public final class GameStore {
                     && aiTriggerOn == p.aiTriggerOn
                     && aiThreshold == p.aiThreshold
                     && aiAction == p.aiAction
-                    && aiTemplate.equals(p.aiTemplate);
+                    && aiTemplate.equals(p.aiTemplate)
+                    && boostOnLaunch == p.boostOnLaunch
+                    && overlayOnLaunch == p.overlayOnLaunch
+                    && fpsOverlayOn == p.fpsOverlayOn;
         }
 
         @Override
@@ -227,7 +245,8 @@ public final class GameStore {
                     presetSet, presetName, presetHz, presetDpi, presetHunt,
                     presetFilterMode, presetFilterIntensity,
                     reminderEveryMin, triggersOn, aiTriggerOn, aiThreshold,
-                    aiAction, aiTemplate);
+                    aiAction, aiTemplate, boostOnLaunch, overlayOnLaunch,
+                    fpsOverlayOn);
         }
     }
 
@@ -486,6 +505,10 @@ public final class GameStore {
         field(sb, "aiThreshold", p.aiThreshold); sb.append(',');
         field(sb, "aiAction", p.aiAction); sb.append(',');
         sb.append("\"aiTemplate\":"); string(sb, p.aiTemplate);
+        sb.append(',');
+        field(sb, "boostOnLaunch", p.boostOnLaunch); sb.append(',');
+        field(sb, "overlayOnLaunch", p.overlayOnLaunch); sb.append(',');
+        field(sb, "fpsOverlayOn", p.fpsOverlayOn);
         sb.append('}');
         return sb.toString();
     }
@@ -611,6 +634,11 @@ public final class GameStore {
         if (p.aiAction < 0 || p.aiAction > 1) p.aiAction = 0;
         Object tpl = m.get("aiTemplate");
         p.aiTemplate = tpl instanceof String ? (String) tpl : "";
+        // v0.15 fields: absent in older profiles, defaults
+        // apply (boost and bar on, FPS pill off).
+        p.boostOnLaunch = bool(m, "boostOnLaunch", p.boostOnLaunch);
+        p.overlayOnLaunch = bool(m, "overlayOnLaunch", p.overlayOnLaunch);
+        p.fpsOverlayOn = bool(m, "fpsOverlayOn", p.fpsOverlayOn);
         return p;
     }
 
