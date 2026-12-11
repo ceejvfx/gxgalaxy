@@ -67,7 +67,7 @@ public final class UpdateChecker {
             return ctx.getPackageManager()
                     .getPackageInfo(ctx.getPackageName(), 0).versionName;
         } catch (Exception e) {
-            return "0.13";
+            return "0.14";
         }
     }
 
@@ -88,8 +88,15 @@ public final class UpdateChecker {
             if (onDone != null) onDone.run();
             return;
         }
-        sp.edit().putLong("last_check", System.currentTimeMillis()).apply();
+        // The daily slot is only spent on a catalogue that was
+        // actually read: a failed check (no signal, a broken
+        // catalogue) retries on the next open instead of
+        // silently waiting a full day.
         checkNow(ctx, (result, entry) -> {
+            if (result != 2) {
+                sp.edit().putLong("last_check",
+                        System.currentTimeMillis()).apply();
+            }
             if (onDone != null) onDone.run();
         });
     }
@@ -104,7 +111,12 @@ public final class UpdateChecker {
             Catalogue.Entry entry = null;
             try {
                 String body = httpGet(CATALOGUE_URL);
-                if (body == null) body = httpGet(CATALOGUE_URL_FALLBACK);
+                if (body == null || !Catalogue.isCatalogue(body)) {
+                    String fallback = httpGet(CATALOGUE_URL_FALLBACK);
+                    if (fallback != null && Catalogue.isCatalogue(fallback)) {
+                        body = fallback;
+                    }
+                }
                 if (body != null && Catalogue.isCatalogue(body)) {
                     entry = Catalogue.entryFor(body, ctx.getPackageName());
                     if (entry != null && entry.versionCode > ownVersionCode(ctx)) {
@@ -125,7 +137,13 @@ public final class UpdateChecker {
                 }
             } catch (Exception ignored) {
             }
-            if (callback != null) callback.onResult(result, entry);
+            if (callback != null) {
+                try {
+                    callback.onResult(result, entry);
+                } catch (Throwable ignored) {
+                    // A broken listener never crashes the checker.
+                }
+            }
         }, "gx-update-check").start();
     }
 
@@ -136,6 +154,8 @@ public final class UpdateChecker {
         long code = sp.getLong("found_code", 0);
         if (code <= ownVersionCode(ctx)) return null;
         if (sp.getLong("skipped_code", 0) == code) return null;
+        String url = sp.getString("found_url", "");
+        if (url == null || !url.startsWith("https://")) return null;
         Catalogue.Entry e = new Catalogue.Entry();
         e.versionCode = code;
         e.versionName = sp.getString("found_name", "");
@@ -171,6 +191,12 @@ public final class UpdateChecker {
                                           final java.util.function.Consumer<String> status) {
         new Thread(() -> {
             try {
+                if (entry == null || entry.downloadUrl == null
+                        || !entry.downloadUrl.startsWith("https://")) {
+                    report(act, status,
+                            "This update has no safe download link.");
+                    return;
+                }
                 File dir = ApkProvider.downloadDir(act);
                 File out = new File(dir, "gxgalaxy-update.apk");
                 HttpURLConnection c = (HttpURLConnection)
@@ -198,13 +224,20 @@ public final class UpdateChecker {
                     }
                 }
                 act.runOnUiThread(() -> {
-                    Uri uri = ApkProvider.uriFor(act, out);
-                    Intent install = new Intent(Intent.ACTION_VIEW);
-                    install.setDataAndType(uri,
-                            "application/vnd.android.package-archive");
-                    install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
-                            | Intent.FLAG_ACTIVITY_NEW_TASK);
-                    act.startActivity(install);
+                    try {
+                        if (act.isFinishing() || act.isDestroyed()) return;
+                        Uri uri = ApkProvider.uriFor(act, out);
+                        Intent install = new Intent(Intent.ACTION_VIEW);
+                        install.setDataAndType(uri,
+                                "application/vnd.android.package-archive");
+                        install.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                | Intent.FLAG_ACTIVITY_NEW_TASK);
+                        act.startActivity(install);
+                    } catch (Throwable refused) {
+                        report(act, status,
+                                "The installer could not be opened. "
+                                        + "The verified update file is kept.");
+                    }
                 });
             } catch (Exception e) {
                 report(act, status, "Download failed. Check your connection.");
