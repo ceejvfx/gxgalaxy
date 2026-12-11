@@ -651,6 +651,49 @@ public final class GxStore implements GameStore.Kv, WatcherGuard.Store {
                 note == null ? "" : note).apply();
     }
 
+    // Appearance, haptics, animations, what's new (v0.15) -----------
+
+    /** An Appearance mode: Dark (default, the cockpit look),
+     *  Light, or System. */
+    public int appearance() {
+        return Appearance.clamp(sp.getInt("appearance", Appearance.DARK));
+    }
+
+    public void setAppearance(int mode) {
+        sp.edit().putInt("appearance", Appearance.clamp(mode)).apply();
+    }
+
+    /** Small touch feedback on taps. Default on; the phone's
+     *  own touch-feedback setting still wins. */
+    public boolean hapticsOn() {
+        return sp.getBoolean("haptics_on", true);
+    }
+
+    public void setHapticsOn(boolean on) {
+        sp.edit().putBoolean("haptics_on", on).apply();
+    }
+
+    /** UI animations (page slides, press feedback, staggered
+     *  rows). Default on; the system animator scale is
+     *  honoured on top of this. */
+    public boolean animationsOn() {
+        return sp.getBoolean("animations_on", true);
+    }
+
+    public void setAnimationsOn(boolean on) {
+        sp.edit().putBoolean("animations_on", on).apply();
+    }
+
+    /** Last version whose What's-new was seen; 0 = never
+     *  recorded (an older build, or a fresh install). */
+    public int whatsNewSeen() {
+        return sp.getInt("whatsnew_seen", 0);
+    }
+
+    public void setWhatsNewSeen(int versionCode) {
+        sp.edit().putInt("whatsnew_seen", versionCode).apply();
+    }
+
     // Backup snapshot / restore (v0.8) -------------------------------
     // The whole prefs file as BackupData entries, and back.
     // Types ride along so a boolean comes back a boolean.
