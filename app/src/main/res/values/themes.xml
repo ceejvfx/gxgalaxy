@@ -2,8 +2,9 @@
 <resources>
 
     <!-- Gx Galaxy: deep space black, electric violet + cyan,
-         Inter type. One dark theme only — the lobby design is
-         a dark space cockpit in every state. -->
+         Inter type. Dark is the default cockpit look; v0.15 adds a real
+         Light theme (and System) for the app's own pages.
+         The in-game overlay stays dark over games. -->
     <style name="Theme.GxGalaxy" parent="android:Theme.Material.NoActionBar">
         <item name="android:fontFamily">@font/inter_family</item>
         <item name="android:colorBackground">#05060F</item>
@@ -30,6 +31,34 @@
         <item name="appFrost">#E6121838</item>
         <item name="appSegTrack">#141838</item>
         <item name="appSegSelected">#6D28D9</item>
+    </style>
+
+    <style name="Theme.GxGalaxy.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">@font/inter_family</item>
+        <item name="android:colorBackground">#F4F5FB</item>
+        <item name="android:windowBackground">#F4F5FB</item>
+        <item name="android:textColorPrimary">#14172B</item>
+        <item name="android:textColorSecondary">#5A6284</item>
+        <item name="android:statusBarColor">#F4F5FB</item>
+        <item name="android:navigationBarColor">#F4F5FB</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="appBg">#F4F5FB</item>
+        <item name="appSurface">#FFFFFF</item>
+        <item name="appInk">#14172B</item>
+        <item name="appInkSoft">#5A6284</item>
+        <item name="appAccent">#7C3AED</item>
+        <item name="appAccentInk">#FFFFFF</item>
+        <item name="appWarnBg">#FEF3C7</item>
+        <item name="appWarnInk">#92400E</item>
+        <item name="appGood">#059669</item>
+        <item name="appGoodSoft">#29059669</item>
+        <item name="appError">#E11D48</item>
+        <item name="appLine">#337C3AED</item>
+        <item name="appAccentSoft">#1F7C3AED</item>
+        <item name="appFrost">#E6FFFFFF</item>
+        <item name="appSegTrack">#E7E9F5</item>
+        <item name="appSegSelected">#7C3AED</item>
     </style>
 
 </resources>
