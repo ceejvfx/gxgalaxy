@@ -563,16 +563,20 @@ public class GameWatcherService extends Service {
         // first build already shows its "Game Focus on" chip.
         focusOn = profile.gameFocus;
 
-        // Overlay for this game. A refused start must not take
+        // Overlay for this game — unless its profile says no
+        // game bar on launch (v0.15); DND/focus below still
+        // apply either way. A refused start must not take
         // the watcher (or the app) down with it.
-        try {
-            Intent ov = new Intent(this, OverlayService.class);
-            ov.setAction(OverlayService.ACTION_SHOW);
-            ov.putExtra(OverlayService.EXTRA_PKG, pkg);
-            startService(ov);
-        } catch (Throwable refused) {
-            CrashLog.recordCaught(this, "watcher overlay start",
-                    refused);
+        if (profile.overlayOnLaunch) {
+            try {
+                Intent ov = new Intent(this, OverlayService.class);
+                ov.setAction(OverlayService.ACTION_SHOW);
+                ov.putExtra(OverlayService.EXTRA_PKG, pkg);
+                startService(ov);
+            } catch (Throwable refused) {
+                CrashLog.recordCaught(this, "watcher overlay start",
+                        refused);
+            }
         }
         // The lawful fallback when the overlay never comes up
         // (its foreground start refused from the background):
@@ -583,9 +587,11 @@ public class GameWatcherService extends Service {
         // posted at most once per session.
         if (worker != null) {
             final String watched = pkg;
+            final boolean overlayWanted = profile.overlayOnLaunch;
             worker.postDelayed(() -> {
                 try {
-                    if (watched.equals(currentGame)
+                    if (overlayWanted
+                            && watched.equals(currentGame)
                             && !OverlayService.sessionShown) {
                         postOverlayFallback(watched);
                     }
