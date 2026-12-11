@@ -11,19 +11,26 @@ theirs is copied).
 **Status: in development — early builds, free to try.**
 
 - Package: `com.cjd.gxgalaxy`
-- Version: 0.14 (versionCode 14)
+- Version: 0.15 (versionCode 15)
 - Android 8.0+ (minSdk 26, targetSdk 34)
 - Signed with its OWN key — see `signing/keystore-info.txt`.
   All of Carl's apps have different packages AND different
   signatures, so they install side by side.
-- APK size: 26.4 MB (26,449,675 bytes) — of which ~25.6 MB
+- APK size: 26.5 MB (26,457,867 bytes) — of which ~25.6 MB
   is the on-device text reader + translator (ML Kit) and its
   support libraries; Gx Galaxy itself is still ~0.4 MB of
   that (v0.8 added ~0.2 MB, most of it the companion's
   character art). Carl lifted the family size limit for this app in
   v0.2 ("a booster is for everyone — let it reach MB").
-  Dark-first by design: the lobby is a deep-space cockpit,
-  so there is no light theme.
+  Dark-first by design: the lobby is a deep-space cockpit.
+  Since v0.15 the app's own pages also offer Light and
+  System appearance; the in-game overlay stays dark.
+- **Works offline — online just makes it better.** The
+  Lobby, library, profiles, boost, game bar, recording,
+  macros and stats run entirely on the phone. Only AI
+  Chat (your own key), the mini browser, update checks
+  and the chips' ping reading use the internet; they are
+  labelled online-only and degrade quietly offline.
 
 ## The three tabs
 
@@ -678,6 +685,65 @@ fourth rung. Eight items, all our own implementations:
    note states the 48 °C cut-off. The short tag in the
    bar's mode segment reads Max+; Performance now reads
    Perf.
+
+## What's new in v0.15
+
+Feature wave; the paused non-root auto force-stop parade
+was not extended, and there are no home-screen widgets.
+
+- **Appearance — Light / Dark / System** (Settings →
+  Appearance & Lobby theme): Dark stays the default
+  cockpit; Light is a real theme for the app's pages
+  (cards, tab bar, dialogs, light status/nav bars, the
+  Lobby resting on a plain light background instead of
+  the starfield); System follows the phone's night mode.
+  The in-game bar and wings stay dark over games in every
+  mode, and the copy says so.
+- **Accent themes:** six accents now (Violet, Cyan,
+  Magenta, Emerald, Amber, Rose), tinting the ring,
+  gauges and BOOST & PLAY as before, plus tabs, links and
+  highlights. Bright accents darken in Light mode so text
+  stays readable.
+- **Haptics:** small touch feedback on buttons, tabs,
+  switches and game-bar tiles, with a Settings switch;
+  the phone's own touch-feedback setting still wins.
+- **Animations:** press feedback is now actually attached
+  to every page's clickable views, and page rows rise in
+  staggered (first ten only, so long pages never make
+  anyone wait). An Animations switch in Settings; the
+  system animator scale is honoured on top.
+- **What's new:** shown once after an update (never on a
+  fresh install — the wizard is that first run), and
+  readable any time in Settings → About.
+- **Crash report copy:** Settings → Last crash report
+  gains one-tap Copy beside Share and Clear.
+- **Per-game profiles, completed:** profiles already
+  persisted per package and applied on launch (perf mode,
+  Game Focus/DND, chips, crosshair and the rest); v0.15
+  adds explicit per-game **Boost on launch**, **Game bar
+  on launch** and **FPS overlay** switches (defaults keep
+  the old behaviour), honoured by Boost & Play, direct
+  launches and the watcher alike.
+- **FPS overlay (honest):** a per-game frame-rate pill.
+  With a live Shizuku/Root helper it shows true game FPS
+  measured via `dumpsys gfxinfo … framestats`. Without a
+  helper no app can read another game's FPS, so the pill
+  shows the display's cadence measured from Choreographer
+  frame times, labelled "Display n fps measured · not
+  game FPS" — never dressed up as game FPS.
+- **Quick Settings tile:** "Gx game bar" toggles the bar
+  (Boost lives inside as Optimize) for the Lobby's picked
+  game from the shade; with no game picked or no
+  draw-over-apps permission it opens Gx Galaxy instead of
+  failing silently. Settings explains how to add it.
+- **Offline-first copy:** Settings gains an "Offline
+  first" card ("Works offline — online just makes it
+  better", what online adds, and the current connection
+  state); AI Chat and the mini browser are labelled
+  online-only where they live, AI Chat refuses gracefully
+  offline (a local-network endpoint still works), and the
+  mini browser shows a plain offline page instead of a
+  browser error. Nothing nags or blocks offline.
 
 ## What's new in v0.14
 
