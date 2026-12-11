@@ -47,9 +47,11 @@ public final class LobbyTheme {
 
     /** Accent choices: the ring's primary colour. */
     public static final int[] ACCENTS = {
-            0xFF8B5CF6, 0xFF22D3EE, 0xFFF471B5};
+            0xFF8B5CF6, 0xFF22D3EE, 0xFFF471B5,
+            0xFF34D399, 0xFFFBBF24, 0xFFFB7185};
     public static final String[] ACCENT_NAMES = {
-            "Violet", "Cyan", "Magenta"};
+            "Violet", "Cyan", "Magenta",
+            "Emerald", "Amber", "Rose"};
 
     private LobbyTheme() {
     }
@@ -90,6 +92,12 @@ public final class LobbyTheme {
                 return 0xFF8B5CF6; // Cyan accent, violet second
             case 2:
                 return 0xFF22D3EE; // Magenta accent, cyan second
+            case 3:
+                return 0xFF22D3EE; // Emerald accent, cyan second
+            case 4:
+                return 0xFFF471B5; // Amber accent, magenta second
+            case 5:
+                return 0xFF8B5CF6; // Rose accent, violet second
             default:
                 return 0xFF22D3EE; // Violet accent, cyan second
         }
