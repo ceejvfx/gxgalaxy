@@ -222,13 +222,17 @@ public class MainActivity extends Activity {
 
         // Family update pattern: a quiet daily check, then the
         // one-popup-per-version offer.
-        UpdateChecker.maybeCheck(this, () -> {
+        // maybeCheck's callback can arrive on its network
+        // thread, so the popup always hops to the UI thread
+        // first — showing a dialog off-thread would crash.
+        UpdateChecker.maybeCheck(this, () -> ui.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
             Catalogue.Entry e = UpdateChecker.pendingUpdate(this);
             if (e != null && !UpdateChecker.popupShown(this, e.versionCode)) {
                 UpdateChecker.markPopupShown(this, e.versionCode);
                 showUpdateDialog(e);
             }
-        });
+        }));
     }
 
     @Override
@@ -381,6 +385,7 @@ public class MainActivity extends Activity {
             tv.setGravity(Gravity.CENTER);
             item.addView(tv);
             item.setTag("tab_" + i);
+            item.setContentDescription(labels[i] + " tab");
             item.setOnClickListener(v -> {
                 detailPkg = null;
                 showTab(tab);
@@ -403,6 +408,7 @@ public class MainActivity extends Activity {
             int color = i == currentTab ? CYAN : MUTED;
             iv.setColorFilter(color);
             tv.setTextColor(color);
+            item.setSelected(i == currentTab);
         }
     }
 
@@ -2035,7 +2041,12 @@ public class MainActivity extends Activity {
             CrashLog.recordCaught(this, "launch overlay start", refused);
         }
         launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(launch);
+        try {
+            startActivity(launch);
+        } catch (Throwable refused) {
+            toast("That game could not be opened — it may have "
+                    + "been uninstalled or disabled.");
+        }
     }
 
     // ---------------------------------------------------------------
@@ -3535,11 +3546,23 @@ public class MainActivity extends Activity {
             Intent ov = new Intent(this, OverlayService.class);
             ov.setAction(OverlayService.ACTION_RECORD_TAPS);
             ov.putExtra(OverlayService.EXTRA_PKG, pkg);
-            startService(ov);
+            try {
+                startService(ov);
+            } catch (Throwable refused) {
+                toast("The game bar could not start on this phone.");
+                return;
+            }
             Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
             if (launch != null) {
                 launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(launch);
+                try {
+                    startActivity(launch);
+                } catch (Throwable refused) {
+                    toast("That game could not be opened — it may "
+                            + "have been uninstalled or disabled.");
+                }
+            } else {
+                toast("That game cannot be opened.");
             }
         }));
         col.addView(rc);
@@ -7247,11 +7270,23 @@ public class MainActivity extends Activity {
         ov.setAction(OverlayService.ACTION_PICK_POINT);
         ov.putExtra(OverlayService.EXTRA_PKG, pkg);
         ov.putExtra(OverlayService.EXTRA_TRIGGER_INDEX, triggerIndex);
-        startService(ov);
+        try {
+            startService(ov);
+        } catch (Throwable refused) {
+            toast("The game bar could not start on this phone.");
+            return;
+        }
         Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
         if (launch != null) {
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(launch);
+            try {
+                startActivity(launch);
+            } catch (Throwable refused) {
+                toast("That game could not be opened — it may "
+                        + "have been uninstalled or disabled.");
+            }
+        } else {
+            toast("That game cannot be opened.");
         }
     }
 
@@ -7275,11 +7310,23 @@ public class MainActivity extends Activity {
         Intent ov = new Intent(this, OverlayService.class);
         ov.setAction(OverlayService.ACTION_CAPTURE_TEMPLATE);
         ov.putExtra(OverlayService.EXTRA_PKG, pkg);
-        startService(ov);
+        try {
+            startService(ov);
+        } catch (Throwable refused) {
+            toast("The game bar could not start on this phone.");
+            return;
+        }
         Intent launch = getPackageManager().getLaunchIntentForPackage(pkg);
         if (launch != null) {
             launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(launch);
+            try {
+                startActivity(launch);
+            } catch (Throwable refused) {
+                toast("That game could not be opened — it may "
+                        + "have been uninstalled or disabled.");
+            }
+        } else {
+            toast("That game cannot be opened.");
         }
     }
 
@@ -7860,7 +7907,8 @@ public class MainActivity extends Activity {
         col.addView(sectionTitle("About"));
         LinearLayout about = card();
         TextView credit = body("Gx Galaxy " + UpdateChecker.ownVersionName(this)
-                + "\nMade by Carl Justine Dagohoy\nCJVFX", TEXT, 14);
+                + "\nIn development — early build, free to try"
+                + "\nMade by Carl Justine Dagohoy\nCJVFX · ZGDNEXT", TEXT, 14);
         about.addView(credit);
         about.addView(softButton("Check for updates", v -> {
             toast("Checking…");
@@ -7948,6 +7996,7 @@ public class MainActivity extends Activity {
     }
 
     private void showUpdateDialog(final Catalogue.Entry entry) {
+        if (entry == null || isFinishing() || isDestroyed()) return;
         View bodyView = getLayoutInflater().inflate(R.layout.dialog_update, null);
         TextView whats = bodyView.findViewById(R.id.tvPopupWhatsNew);
         TextView status = bodyView.findViewById(R.id.tvPopupStatus);
