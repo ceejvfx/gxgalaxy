@@ -11,12 +11,12 @@ theirs is copied).
 **Status: in development — early builds, free to try.**
 
 - Package: `com.cjd.gxgalaxy`
-- Version: 0.12 (versionCode 12)
+- Version: 0.14 (versionCode 14)
 - Android 8.0+ (minSdk 26, targetSdk 34)
 - Signed with its OWN key — see `signing/keystore-info.txt`.
   All of Carl's apps have different packages AND different
   signatures, so they install side by side.
-- APK size: 26.3 MB (26,313,289 bytes) — of which ~25.6 MB
+- APK size: 26.4 MB (26,449,675 bytes) — of which ~25.6 MB
   is the on-device text reader + translator (ML Kit) and its
   support libraries; Gx Galaxy itself is still ~0.4 MB of
   that (v0.8 added ~0.2 MB, most of it the companion's
@@ -58,7 +58,7 @@ theirs is copied).
   editor, macro studio, sessions, and the extras notes.
 - **Settings** — the watcher switch, the session log, the
   text-reading note, About (version, manual update check, and
-  the credit: Made by Carl Justine Dagohoy / CJVFX), the
+  the credit: Made by Carl Justine Dagohoy / CJVFX · ZGDNEXT, with the in-development label), the
   door to **Setup — ways in**, and (v0.3) three more pages:
   **Access mode** (the three modes Non-root / Shizuku / Root
   with live status, a setup tutorial per mode, and the
@@ -362,7 +362,9 @@ and blocking traffic is all it does.
 
 The family pattern: at most once a day, online only, the app
 reads the shared catalogue
-(`https://raw.githubusercontent.com/ceejvfx/ceejvfx-apps/main/catalogue.json`),
+(`https://raw.githubusercontent.com/ceejvfx/ceejvfx-apps/main/catalogue.json`,
+with the pre-rebrand catalogue as a fallback whenever the
+primary cannot be read or does not parse as a catalogue),
 matches its entry by package name (`com.cjd.gxgalaxy` — the
 catalogue's "gxgalaxy" entry), and offers a newer version
 once (Update now / Later / Skip this version), verifying the
@@ -676,6 +678,34 @@ fourth rung. Eight items, all our own implementations:
    note states the 48 °C cut-off. The short tag in the
    bar's mode segment reads Max+; Performance now reads
    Perf.
+
+## What's new in v0.14
+
+Audit-and-fix release; no new features, and the paused
+non-root auto force-stop parade was not extended.
+
+- **Update popup crash fixed:** the daily check's callback
+  can arrive on its network thread, and the popup was shown
+  from there — it now always hops to the UI thread, and a
+  finishing/destroyed activity never gets a dialog.
+- **Update checker fault isolation:** a failed daily check
+  no longer spends the once-a-day slot (it retries next
+  open); a primary catalogue that answers but does not parse
+  now falls through to the fallback catalogue; a remembered
+  update with no safe https download link is never offered;
+  downloads refuse non-https links, and a refused installer
+  launch reports plainly instead of crashing.
+- **Launch guards:** BOOST & PLAY, Record taps, the point
+  picker and template capture now survive a game that was
+  uninstalled/disabled or a refused overlay start, with a
+  plain toast instead of a crash.
+- **Honest labelling:** Settings → About now reads
+  "In development — early build, free to try" and credits
+  CJVFX · ZGDNEXT. Tab items carry content descriptions and
+  a selected state for accessibility services.
+- README caught up: version, the ceejvfx catalogue home
+  (v0.13 moved the update check there, keeping the old
+  catalogue as fallback), and this section.
 
 ## What's new in v0.12
 
