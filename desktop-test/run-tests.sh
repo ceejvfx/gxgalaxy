@@ -69,6 +69,7 @@ set -e
     $SRC/Catalogue.java \
     $SRC/Appearance.java \
     $SRC/WhatsNew.java \
+    $SRC/StartGuide.java \
     $SRC/FrameMeter.java \
     desktop-test/TestMain.java \
     desktop-test/CatalogueMain.java
