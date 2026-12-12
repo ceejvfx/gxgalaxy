@@ -564,7 +564,7 @@ public class MainActivity extends Activity {
     private LinearLayout pageColumn() {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(18), dp(14), dp(18), dp(18));
+        col.setPadding(dp(16), dp(10), dp(16), dp(14));
         ScrollView sv = new ScrollView(this);
         sv.addView(col);
         LinearLayout outer = new LinearLayout(this);
@@ -604,7 +604,7 @@ public class MainActivity extends Activity {
         TextView t = new TextView(this);
         t.setText(text);
         t.setTextColor(TEXT);
-        t.setTextSize(24);
+        t.setTextSize(22);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         return t;
     }
@@ -631,21 +631,46 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(20);
-        lp.bottomMargin = dp(8);
+        lp.topMargin = dp(12);
+        lp.bottomMargin = dp(4);
         t.setLayoutParams(lp);
         return t;
+    }
+
+
+    /** Less scrolling (v0.17): tappable heading, body starts
+     *  collapsed for secondary sections. Nothing removed. */
+    private LinearLayout collapsibleSection(LinearLayout parent,
+            String title, boolean startExpanded) {
+        TextView head = sectionTitle(title);
+        head.setClickable(true);
+        parent.addView(head);
+        LinearLayout bodyBox = new LinearLayout(this);
+        bodyBox.setOrientation(LinearLayout.VERTICAL);
+        bodyBox.setVisibility(startExpanded ? View.VISIBLE : View.GONE);
+        parent.addView(bodyBox);
+        final boolean[] open = {startExpanded};
+        head.setText(title.toUpperCase(java.util.Locale.US)
+                + (open[0] ? "  \u25be" : "  \u25b8"));
+        head.setOnClickListener(v -> {
+            GxHaptics.tap(v);
+            open[0] = !open[0];
+            bodyBox.setVisibility(open[0] ? View.VISIBLE : View.GONE);
+            head.setText(title.toUpperCase(java.util.Locale.US)
+                    + (open[0] ? "  \u25be" : "  \u25b8"));
+        });
+        return bodyBox;
     }
 
     private LinearLayout card() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setBackgroundResource(R.drawable.card_bg);
-        c.setPadding(dp(16), dp(14), dp(16), dp(14));
+        c.setPadding(dp(14), dp(10), dp(14), dp(10));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(10);
+        lp.bottomMargin = dp(7);
         c.setLayoutParams(lp);
         return c;
     }
@@ -667,8 +692,8 @@ public class MainActivity extends Activity {
         b.setBackgroundResource(R.drawable.btn_primary);
         b.setAllCaps(false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(52));
-        lp.topMargin = dp(10);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        lp.topMargin = dp(7);
         b.setLayoutParams(lp);
         b.setOnClickListener(v -> {
             GxHaptics.tap(v);
@@ -685,8 +710,8 @@ public class MainActivity extends Activity {
         b.setBackgroundResource(R.drawable.btn_soft);
         b.setAllCaps(false);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
-        lp.topMargin = dp(8);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(42));
+        lp.topMargin = dp(5);
         b.setLayoutParams(lp);
         b.setOnClickListener(v -> {
             GxHaptics.tap(v);
@@ -700,7 +725,7 @@ public class MainActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(7), 0, dp(7));
+        row.setPadding(0, dp(4), 0, dp(4));
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         texts.addView(body(title, TEXT, 14.5f));
@@ -745,7 +770,6 @@ public class MainActivity extends Activity {
         View page = pageColumn();
         LinearLayout col = columnOf(page);
         col.addView(lobbyTopBar(page));
-        col.addView(sub("Pick a game, tap BOOST & PLAY. In development — early build, free to try."));
 
         final boolean landscape = getResources().getConfiguration()
                 .orientation
@@ -759,8 +783,8 @@ public class MainActivity extends Activity {
         boHost.setOrientation(LinearLayout.VERTICAL);
         col.addView(boHost);
 
-        col.addView(sectionTitle("Game watcher"));
-        col.addView(watcherCard());
+        collapsibleSection(col, "Game watcher", false)
+                .addView(watcherCard());
 
         new Thread(() -> {
             List<GameData.GameInfo> lib = GameData.library(this);
@@ -1028,6 +1052,15 @@ public class MainActivity extends Activity {
         bar.addView(spacer, new LinearLayout.LayoutParams(
                 0, 1, 1));
 
+        TextView helpBtn = body("Help", CYAN, 14);
+        helpBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        helpBtn.setPadding(dp(10), dp(8), dp(10), dp(8));
+        helpBtn.setOnClickListener(v -> {
+            detailPkg = "help";
+            openPage(helpPage());
+        });
+        bar.addView(helpBtn);
+
         // Session timer: how long this console has been open,
         // ticking once a second while the page is attached.
         final TextView timer = body("00:00", MUTED, 13.5f);
@@ -1105,21 +1138,15 @@ public class MainActivity extends Activity {
             BoMascotView bo = new BoMascotView(this);
             bo.setMood(BoMascotView.Mood.IDLE);
             LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
-                    dp(150), dp(150));
+                    dp(90), dp(90));
             blp.gravity = Gravity.CENTER_HORIZONTAL;
             blp.topMargin = dp(18);
             boHost.addView(bo, blp);
-            TextView empty = body("No games yet. Add your first game "
-                    + "and it will appear here, ready to boost and play.",
-                    MUTED, 13.5f);
+            TextView empty = body("No games yet.", MUTED, 13.5f);
             empty.setGravity(Gravity.CENTER);
             boHost.addView(empty);
             boHost.addView(primaryButton("Add a game",
                     v -> openAppPicker()));
-            boHost.addView(softButton("How Gx Galaxy works", v -> {
-                detailPkg = "help";
-                openPage(helpPage());
-            }));
             return;
         }
 
@@ -1638,13 +1665,13 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        rlp.bottomMargin = dp(8);
+        rlp.bottomMargin = dp(6);
         row.setLayoutParams(rlp);
         Drawable icon = iconOf(g.pkg);
         if (icon != null) {
             ImageView iv = new ImageView(this);
             iv.setImageDrawable(icon);
-            row.addView(iv, new LinearLayout.LayoutParams(dp(42), dp(42)));
+            row.addView(iv, new LinearLayout.LayoutParams(dp(36), dp(36)));
         }
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
@@ -2205,7 +2232,7 @@ public class MainActivity extends Activity {
         View page = pageColumn();
         LinearLayout col = columnOf(page);
         col.addView(header("Games"));
-        col.addView(sub("Tap Play to boost and play. Tap a game for its settings. Long-press to favorite or hide."));
+        col.addView(sub("Tap Play, or tap a game for settings."));
 
         EditText search = new EditText(this);
         search.setHint("Search games");
@@ -2215,10 +2242,18 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        slp.topMargin = dp(12);
-        col.addView(search, slp);
-
-        col.addView(primaryButton("Add a game", v -> openAppPicker()));
+        slp.topMargin = dp(8);
+        LinearLayout tools = new LinearLayout(this);
+        tools.setOrientation(LinearLayout.HORIZONTAL);
+        tools.setGravity(Gravity.CENTER_VERTICAL);
+        tools.addView(search, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView addBtn = body("Add a game", CYAN, 14);
+        addBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        addBtn.setPadding(dp(12), dp(10), dp(2), dp(10));
+        addBtn.setOnClickListener(v -> openAppPicker());
+        tools.addView(addBtn);
+        col.addView(tools, slp);
 
         LinearLayout listHost = new LinearLayout(this);
         listHost.setOrientation(LinearLayout.VERTICAL);
@@ -2292,7 +2327,7 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setBackgroundResource(R.drawable.card_bg);
-        row.setPadding(dp(12), dp(10), dp(12), dp(10));
+        row.setPadding(dp(10), dp(7), dp(10), dp(7));
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -2403,6 +2438,7 @@ public class MainActivity extends Activity {
         final GameStore.Profile profile = GameStore.loadProfile(store, pkg);
         View page = pageColumn();
         LinearLayout col = columnOf(page);
+        LinearLayout section = col;
         col.addView(backRow(GameData.labelOf(this, pkg), () -> showTab(1)));
 
         LinearLayout headCard = card();
@@ -2440,7 +2476,7 @@ public class MainActivity extends Activity {
 
         // Per-game cover (v0.7): the user's own picture for
         // this game, shown as the Lobby hero's backdrop.
-        col.addView(sectionTitle("Cover"));
+        section = collapsibleSection(col, "Cover", false);
         LinearLayout coverCard = card();
         android.graphics.Bitmap coverBmp =
                 coverBitmap(profile.coverPath);
@@ -2473,9 +2509,9 @@ public class MainActivity extends Activity {
                 openGameDetail(pkg);
             }));
         }
-        col.addView(coverCard);
+        section.addView(coverCard);
 
-        col.addView(sectionTitle("Profile — applied automatically"));
+        section = collapsibleSection(col, "Profile — applied automatically", true);
         LinearLayout pc = card();
         pc.addView(body("Saved for this game only, and applied "
                 + "every time it launches — from Boost & Play or "
@@ -2847,7 +2883,7 @@ public class MainActivity extends Activity {
         pc.addView(body("Range circles: " + circlesOn + " of 3 on. "
                 + "Place and size them over the game from the game bar's "
                 + "Range tile.", MUTED, 11.5f));
-        col.addView(pc);
+        section.addView(pc);
 
         // Screen Preset (v0.9): one named bundle of this
         // game's display picks. Save snapshots the picks as
@@ -2858,7 +2894,7 @@ public class MainActivity extends Activity {
         // session applies it as one unit through the
         // existing appliers — nothing new runs at session
         // start.
-        col.addView(sectionTitle("Screen Preset"));
+        section = collapsibleSection(col, "Screen Preset", false);
         LinearLayout spc = card();
         if (profile.presetSet) {
             spc.addView(body("“" + (profile.presetName.isEmpty()
@@ -2924,17 +2960,17 @@ public class MainActivity extends Activity {
                 openGameDetail(pkg);
             }));
         }
-        col.addView(spc);
+        section.addView(spc);
 
-        col.addView(sectionTitle("Floating apps allowed on the network guard"));
+        section = collapsibleSection(col, "Floating apps allowed on the network guard", false);
         LinearLayout fc = card();
         fc.addView(body(profile.floatingAppsAllowed.isEmpty()
                 ? "None yet. When the network guard is on, only this game can use the network — allow a chat app here if you want it to keep working too."
                 : profile.floatingAppsAllowed.size() + " app(s) allowed.", MUTED, 12.5f));
         fc.addView(softButton("Choose allowed apps", v -> chooseAllowedApps(pkg, profile)));
-        col.addView(fc);
+        section.addView(fc);
 
-        col.addView(sectionTitle("Daily playtime limit"));
+        section = collapsibleSection(col, "Daily playtime limit", false);
         LinearLayout lc = card();
         EditText limitEdit = new EditText(this);
         limitEdit.setInputType(InputType.TYPE_CLASS_NUMBER);
@@ -2960,18 +2996,18 @@ public class MainActivity extends Activity {
             store.setLimitMessage(msgEdit.getText().toString());
             toast("Limit saved");
         }));
-        col.addView(lc);
+        section.addView(lc);
 
-        col.addView(sectionTitle("Macros"));
+        section = collapsibleSection(col, "Macros", false);
         LinearLayout mc = card();
         GameStore.Macro macro = GameStore.loadMacro(store, pkg);
         mc.addView(body(macro.points.isEmpty()
                 ? "No macro recorded for this game."
                 : macro.points.size() + " tap points · loops " + macro.loopCount, MUTED, 12.5f));
         mc.addView(softButton("Macro studio", v -> openMacros(pkg)));
-        col.addView(mc);
+        section.addView(mc);
 
-        col.addView(sectionTitle("Session reminders"));
+        section = collapsibleSection(col, "Session reminders", false);
         LinearLayout rmc = card();
         rmc.addView(body("A gentle nudge while you play — the "
                 + "companion speaks and a small pill shows how "
@@ -2987,9 +3023,9 @@ public class MainActivity extends Activity {
                     GameStore.saveProfile(store, pkg, profile);
                     openGameDetail(pkg);
                 }));
-        col.addView(rmc);
+        section.addView(rmc);
 
-        col.addView(sectionTitle("Input mapping"));
+        section = collapsibleSection(col, "Input mapping", false);
         LinearLayout imc = card();
         imc.addView(body("Floating trigger buttons over the "
                 + "game, and the AI Trigger that watches for an "
@@ -2998,12 +3034,12 @@ public class MainActivity extends Activity {
                 + "macros applies.", MUTED, 12.5f));
         imc.addView(softButton("Input mapping — triggers & AI Trigger",
                 v -> openInputMapping(pkg)));
-        col.addView(imc);
+        section.addView(imc);
 
-        col.addView(sectionTitle("Root / Shizuku extras"));
-        col.addView(shellExtrasCard(pkg));
+        section = collapsibleSection(col, "Root / Shizuku extras", false);
+        section.addView(shellExtrasCard(pkg));
 
-        col.addView(sectionTitle("Sessions"));
+        section = collapsibleSection(col, "Sessions", false);
         LinearLayout sc = card();
         List<GameStore.Session> mine = new ArrayList<>();
         for (GameStore.Session s : GameStore.loadSessions(store)) {
@@ -3037,7 +3073,7 @@ public class MainActivity extends Activity {
                 openPage(recapPage(pkg));
             }));
         }
-        col.addView(sc);
+        section.addView(sc);
         openPage(page);
     }
 
@@ -8035,92 +8071,91 @@ public class MainActivity extends Activity {
     private View settingsPage() {
         View page = pageColumn();
         LinearLayout col = columnOf(page);
+        LinearLayout section = col;
         col.addView(header("Settings"));
-        col.addView(sub("Start with Help. Everything else is optional. "
-                + "In development \u2014 early build, free to try."));
-
-        col.addView(sectionTitle("Start here"));
-        col.addView(primaryButton("Help \u2014 how Gx Galaxy works", v -> {
+        col.addView(sub("Help first. The rest is optional."));
+        section = collapsibleSection(col, "Start here", true);
+        section.addView(primaryButton("Help", v -> {
             detailPkg = "help";
             openPage(helpPage());
         }));
-        col.addView(softButton("Setup wizard \u2014 name, avatar, style", v -> {
+        section.addView(softButton("Setup wizard \u2014 name, avatar, style", v -> {
             openWizard();
         }));
-        col.addView(softButton("Take the Lobby tour again", v -> {
+        section.addView(softButton("Take the Lobby tour again", v -> {
             showTab(0);
             ui.postDelayed(this::startTour, 450);
         }));
-        col.addView(softButton("Setup \u2014 permissions, one by one", v -> {
+        section.addView(softButton("Setup \u2014 permissions, one by one", v -> {
             detailPkg = "setup";
             openPage(setupPage());
         }));
-        col.addView(softButton("Choose a mode \u2014 No root, Shizuku, Root", v -> {
+        section.addView(softButton("Choose a mode \u2014 No root, Shizuku, Root", v -> {
             detailPkg = "access";
             openPage(accessModePage());
         }));
 
-        col.addView(sectionTitle("Your games"));
-        col.addView(softButton("Career \u2014 playtime, achievements, notes", v -> {
+        section = collapsibleSection(col, "Your games", false);
+        section.addView(softButton("Career \u2014 playtime, achievements, notes", v -> {
             detailPkg = "career";
             openPage(careerPage());
         }));
-        col.addView(softButton("Floating apps \u2014 apps over your game", v -> {
+        section.addView(softButton("Floating apps \u2014 apps over your game", v -> {
             detailPkg = "floats";
             openPage(floatAppsPage());
         }));
-        col.addView(softButton("Safe list \u2014 apps never stopped", v -> {
+        section.addView(softButton("Safe list \u2014 apps never stopped", v -> {
             detailPkg = "safe";
             openPage(safeListPage());
         }));
-        col.addView(softButton("App lists \u2014 never-close & close-at-start", v -> {
+        section.addView(softButton("App lists \u2014 never-close & close-at-start", v -> {
             detailPkg = "templates";
             openPage(templatesPage());
         }));
-        col.addView(softButton("Task Manager \u2014 running apps & memory", v -> {
+        section.addView(softButton("Task Manager \u2014 running apps & memory", v -> {
             detailPkg = "tasks";
             openPage(taskManagerPage());
         }));
-        col.addView(softButton("Album \u2014 screenshots, recordings & GIFs", v -> {
+        section.addView(softButton("Album \u2014 screenshots, recordings & GIFs", v -> {
             detailPkg = "album";
             openPage(albumPage());
         }));
-        col.addView(softButton("Music playlist \u2014 songs for the game bar", v -> {
+        section.addView(softButton("Music playlist \u2014 songs for the game bar", v -> {
             detailPkg = "playlist";
             openPage(playlistPage());
         }));
 
-        col.addView(sectionTitle("Look & feel"));
-        col.addView(softButton("Appearance & Lobby theme", v -> {
+        section = collapsibleSection(col, "Look & feel", false);
+        section.addView(softButton("Appearance & Lobby theme", v -> {
             detailPkg = "theme";
             openPage(themePage());
         }));
-        col.addView(softButton("Character \u2014 your companion", v -> {
+        section.addView(softButton("Character \u2014 your companion", v -> {
             detailPkg = "character";
             openPage(characterPage());
         }));
-        col.addView(softButton("Game bar style", v -> {
+        section.addView(softButton("Game bar style", v -> {
             detailPkg = "panelstyle";
             openPage(panelStylePage());
         }));
 
-        col.addView(sectionTitle("Advanced"));
-        col.addView(softButton("Backup \u2014 export / import everything", v -> {
+        section = collapsibleSection(col, "Advanced", false);
+        section.addView(softButton("Backup \u2014 export / import everything", v -> {
             detailPkg = "backup";
             openPage(backupPage());
         }));
-        col.addView(softButton("AI Chat \u2014 online only, your own key", v -> {
+        section.addView(softButton("AI Chat \u2014 online only, your own key", v -> {
             detailPkg = "aichat";
             openPage(aiChatPage());
         }));
-        col.addView(softButton("Kernel values \u2014 advanced tweaks", v -> {
+        section.addView(softButton("Kernel values \u2014 advanced tweaks", v -> {
             detailPkg = "sysctl";
             openPage(sysctlPage());
         }));
 
-        col.addView(sectionTitle("While playing"));
-        col.addView(watcherCard());
-        col.addView(softButton("Open the game bar with — "
+        section = collapsibleSection(col, "While playing", false);
+        section.addView(watcherCard());
+        section.addView(softButton("Open the game bar with — "
                 + barTriggerName(GxStore.of(this).barTrigger()), v -> {
             detailPkg = "trigger";
             openPage(barTriggerPage());
@@ -8154,7 +8189,7 @@ public class MainActivity extends Activity {
                         + "stays silent until you ask for sound.",
                 GxStore.of(this).uiSounds(),
                 on -> GxStore.of(this).setUiSounds(on)));
-        col.addView(feel);
+        section.addView(feel);
         LinearLayout c1 = card();
         c1.addView(switchRow("Network guard right now",
                 GxVpnService.isRunning()
@@ -8170,9 +8205,9 @@ public class MainActivity extends Activity {
                         showTab(2);
                     }
                 }));
-        col.addView(c1);
+        section.addView(c1);
 
-        col.addView(sectionTitle("Offline first"));
+        section = collapsibleSection(col, "Offline first", false);
         LinearLayout offlineCard = card();
         offlineCard.addView(body("Works offline — online just "
                 + "makes it better.", TEXT, 14));
@@ -8190,9 +8225,9 @@ public class MainActivity extends Activity {
                 ? "Right now: online."
                 : "Right now: offline — everything above still "
                         + "works.", CYAN, 12.5f));
-        col.addView(offlineCard);
+        section.addView(offlineCard);
 
-        col.addView(sectionTitle("Quick Settings tile"));
+        section = collapsibleSection(col, "Quick Settings tile", false);
         LinearLayout tileCard = card();
         tileCard.addView(body("Add the \"Gx game bar\" tile to "
                 + "your Quick Settings shade (edit tiles, drag "
@@ -8200,9 +8235,9 @@ public class MainActivity extends Activity {
                 + "the game picked in the Lobby — Boost lives "
                 + "in the bar as Optimize. No game picked yet, "
                 + "the tile opens Gx Galaxy instead.", MUTED, 12.5f));
-        col.addView(tileCard);
+        section.addView(tileCard);
 
-        col.addView(sectionTitle("All sessions"));
+        section = collapsibleSection(col, "All sessions", false);
         LinearLayout c2 = card();
         List<GameStore.Session> sessions = GameStore.loadSessions(GxStore.of(this));
         if (sessions.isEmpty()) {
@@ -8227,9 +8262,9 @@ public class MainActivity extends Activity {
                 showTab(2);
             }));
         }
-        col.addView(c2);
+        section.addView(c2);
 
-        col.addView(sectionTitle("Captures"));
+        section = collapsibleSection(col, "Captures", false);
         LinearLayout capCard = card();
         capCard.addView(switchRow("Add Gx Galaxy watermark to captures",
                 "Screenshots get a small Gx Galaxy wordmark drawn into the "
@@ -8240,17 +8275,17 @@ public class MainActivity extends Activity {
                 on -> GxStore.of(this).setWatermark(on)));
         capCard.addView(body("Make animated GIFs from recordings with the "
                 + "game bar's GIF tile while playing.", MUTED, 12));
-        col.addView(capCard);
+        section.addView(capCard);
 
-        col.addView(sectionTitle("Screen text reading"));
+        section = collapsibleSection(col, "Screen text reading", false);
         LinearLayout c3 = card();
         c3.addView(body(OcrHolder.SIZE_NOTE, MUTED, 12.5f));
-        col.addView(c3);
+        section.addView(c3);
 
-        col.addView(sectionTitle("Shell tools"));
-        col.addView(shellToolsCard());
+        section = collapsibleSection(col, "Shell tools", false);
+        section.addView(shellToolsCard());
 
-        col.addView(sectionTitle("AOSP recipe"));
+        section = collapsibleSection(col, "AOSP recipe", false);
         LinearLayout recipeCard = card();
         recipeCard.addView(body("Prefer to run the system "
                 + "tweaks yourself? This page writes out every "
@@ -8265,9 +8300,9 @@ public class MainActivity extends Activity {
             detailPkg = "recipe";
             openPage(aospRecipePage());
         }));
-        col.addView(recipeCard);
+        section.addView(recipeCard);
 
-        col.addView(sectionTitle("Crash reports"));
+        section = collapsibleSection(col, "Crash reports", false);
         LinearLayout crashCard = card();
         crashCard.addView(body(CrashLog.read(this) == null
                 ? "No crashes recorded."
@@ -8277,9 +8312,9 @@ public class MainActivity extends Activity {
             detailPkg = "crash";
             openPage(crashReportPage());
         }));
-        col.addView(crashCard);
+        section.addView(crashCard);
 
-        col.addView(sectionTitle("About"));
+        section = collapsibleSection(col, "About", false);
         LinearLayout about = card();
         TextView credit = body("Gx Galaxy " + UpdateChecker.ownVersionName(this)
                 + "\nIn development — early build, free to try"
@@ -8299,7 +8334,7 @@ public class MainActivity extends Activity {
                 }
             }));
         }));
-        col.addView(about);
+        section.addView(about);
         return page;
     }
 
