@@ -107,7 +107,7 @@ EXTRA_ARG=$(echo $EXTRA_PKGS | tr ' ' ':')
 "$BT/aapt2" link -o "$M/base.apk" -I "$AJAR" \
     --manifest "$M/AndroidManifest.xml" \
     --min-sdk-version 26 --target-sdk-version 34 \
-    --version-code 18 --version-name 0.18 \
+    --version-code 20 --version-name 0.20 \
     --java "$M/gen" --extra-packages "$EXTRA_ARG" \
     -A "$X/assets" \
     "$M/res.zip" $LIB_RES

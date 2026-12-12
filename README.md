@@ -11,12 +11,12 @@ theirs is copied).
 **Status: in development — early builds, free to try.**
 
 - Package: `com.cjd.gxgalaxy`
-- Version: 0.18 (versionCode 18)
+- Version: 0.20 (versionCode 20)
 - Android 8.0+ (minSdk 26, targetSdk 34)
 - Signed with its OWN key — see `signing/keystore-info.txt`.
   All of Carl's apps have different packages AND different
   signatures, so they install side by side.
-- APK size: 26.5 MB (26,457,867 bytes) — of which ~25.6 MB
+- APK size: 26.5 MB (26,466,059 bytes) — of which ~25.6 MB
   is the on-device text reader + translator (ML Kit) and its
   support libraries; Gx Galaxy itself is still ~0.4 MB of
   that (v0.8 added ~0.2 MB, most of it the companion's
@@ -685,6 +685,25 @@ fourth rung. Eight items, all our own implementations:
    note states the 48 °C cut-off. The short tag in the
    bar's mode segment reads Max+; Performance now reads
    Perf.
+
+## What's new in v0.20
+
+- **Report a problem**: Settings -> Start here opens an in-app
+  feedback form (bug / suggestion / question / other) with an
+  optional screenshot you pick, the exact app/version and
+  phone lines shown before sending, and an offline draft that
+  stays on the phone. Sending hands the report to your own
+  email app (addressed to the developer) or share sheet to
+  review first; copy is the fallback. Nothing is uploaded or
+  sent from inside Gx Galaxy.
+
+## What's new in v0.19
+
+- **Scrollable cards**: Help, What's new and every pop-up
+  card scroll inside a capped area while the title and
+  buttons stay pinned on screen; Back or a tap outside
+  closes the card. The in-game help/picker mini windows
+  scroll the same way under their pinned header.
 
 ## What's new in v0.18
 

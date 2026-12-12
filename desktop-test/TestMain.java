@@ -50,6 +50,7 @@ import com.cjd.gxgalaxy.WizardFlow;
 import com.cjd.gxgalaxy.Appearance;
 import com.cjd.gxgalaxy.WhatsNew;
 import com.cjd.gxgalaxy.BackNav;
+import com.cjd.gxgalaxy.ReportLogic;
 import com.cjd.gxgalaxy.StartGuide;
 import com.cjd.gxgalaxy.FrameMeter;
 
@@ -168,6 +169,7 @@ public class TestMain {
         testWizardFlow();
         testStartGuide();
         testBackNav();
+        testReportLogic();
         testScreenModes();
         testLaunchSteps();
         testAchievements();
@@ -3433,14 +3435,14 @@ public class TestMain {
                 && Appearance.isLight(Appearance.SYSTEM, false)
                 && !Appearance.isLight(Appearance.SYSTEM, true),
                 "Light/Dark/System resolve against the phone's night mode");
-        check(WhatsNew.shouldShow(0, 18, true)
-                && WhatsNew.shouldShow(17, 18, true)
-                && !WhatsNew.shouldShow(18, 18, true)
-                && !WhatsNew.shouldShow(0, 18, false),
+        check(WhatsNew.shouldShow(0, 19, true)
+                && WhatsNew.shouldShow(18, 19, true)
+                && !WhatsNew.shouldShow(19, 19, true)
+                && !WhatsNew.shouldShow(0, 19, false),
                 "what's new shows once after an update, never fresh");
         check(WhatsNew.body().contains("Works offline")
-                && WhatsNew.body().contains("Back button")
-                && WhatsNew.body().contains("game bar")
+                && WhatsNew.body().contains("scrolled properly")
+                && WhatsNew.body().contains("close mark")
                 && WhatsNew.ITEMS.length >= 4,
                 "what's new carries the offline-first line");
         FrameMeter m = new FrameMeter();
@@ -3554,4 +3556,35 @@ public class TestMain {
                 "family hint wording and window");
     }
 
+
+    private static void testReportLogic() {
+        System.out.println("ReportLogic (report a problem):");
+        check(ReportLogic.SUPPORT_EMAIL.equals(
+                "carljustinedagohoy@gmail.com"),
+                "reports addressed to the developer");
+        check(!ReportLogic.readyToSend("")
+                && !ReportLogic.readyToSend("  ")
+                && ReportLogic.readyToSend("It froze"),
+                "description required before sending");
+        check(ReportLogic.subject("Gx Galaxy", "1.2", 0, "",
+                "It froze\nmore").equals(
+                "[Gx Galaxy v1.2] Bug report: It froze"),
+                "subject falls back to first line");
+        String body = ReportLogic.body("Gx Galaxy", 1, "Dark mode",
+                "Please add it", "", "", false,
+                "App: Gx Galaxy 1.2 (3)");
+        check(body.contains("Suggestion for Gx Galaxy")
+                && body.contains("What happened")
+                && !body.contains("Steps to reproduce")
+                && !body.contains("Screenshot:")
+                && !body.contains("Reply to")
+                && body.contains("App: Gx Galaxy 1.2 (3)"),
+                "optional parts omitted when not given");
+        String full = ReportLogic.body("Gx Galaxy", 0, "", "Broke",
+                "1. Tap", "me@example.com", true, "Phone: X");
+        check(full.contains("Steps to reproduce")
+                && full.contains("Screenshot: attached")
+                && full.contains("me@example.com"),
+                "optional parts included when given");
+    }
 }

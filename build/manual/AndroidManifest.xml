@@ -1,0 +1,292 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.cjd.gxgalaxy">
+
+    <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
+
+    <!-- Lets the Games tab list the phone's installed apps (name +
+         icon) so games can be found and added. Android 11+ hides
+         most apps from an app without this. -->
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Playtime and auto game detection read usage stats. This is
+         a special access the user turns on by hand in the system
+         settings; the app only asks, and works without it — it
+         just cannot show playtime or auto-open the game bar. -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <!-- Draw the game bar, chips, crosshair and mini windows over
+         games. A special access the user grants by hand. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Foreground services: the game watcher / overlay keeper and
+         the screen recorder. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <!-- The game watcher and the overlay are "special use"
+         foreground services (Android 14+ makes every FGS
+         declare a type AND hold that type's permission — the
+         watcher shipped as dataSync in v0.1/v0.2 without
+         FOREGROUND_SERVICE_DATA_SYNC, and startForeground()
+         threw SecurityException on Android 14+, which is the
+         crash Carl hit). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Read notifications (music controls, quick reply, holding
+         notifications during a game). A special access the user
+         turns on by hand for the listener service below. -->
+    <uses-permission android:name="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" />
+    <!-- Change Do Not Disturb (the No disturb tile). A special
+         access the user grants by hand. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Record the screen with sound and the face camera. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- Change volume from the game bar. -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Task Manager (v0.8): the weakest force-stop tier —
+         ask Android to stop a background app's processes.
+         A normal permission; the stronger tiers (helper,
+         accessibility parade) do not need it. -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+    <!-- Network guard (VpnService) and the ping reading. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Per-game Wi-Fi low-latency lock (v0.7): hold the
+         radio in its low-latency mode while a session runs. -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <!-- Ask the system to leave Gx Galaxy alone in the battery
+         settings so the game watcher is not put to sleep. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- AFK screen-off mode (v0.4): hold a wake lock so the
+         game keeps running under the black cover. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Update check: read the shared CJVFX catalogue and hand a
+         downloaded update to the system installer. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application
+        android:name=".GxApp"
+        android:allowBackup="true"
+        android:hardwareAccelerated="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="Gx Galaxy"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.GxGalaxy">
+
+        <!-- Shizuku's entry point: lets the Shizuku manager
+             start its server process inside this app when the
+             user pairs them. Required by the Shizuku provider
+             library; INTERACT keeps random apps from driving
+             it. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="com.cjd.gxgalaxy.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT" />
+
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Full-screen note shown when a game's daily playtime
+             limit (set by the user) is reached. -->
+        <activity
+            android:name=".LimitActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:theme="@style/Theme.GxGalaxy" />
+
+        <!-- Tiny crop screen used after a screenshot. -->
+        <activity
+            android:name=".CropActivity"
+            android:exported="false"
+            android:theme="@style/Theme.GxGalaxy" />
+
+        <!-- Watches for a library game coming to the front (usage
+             stats polling), applies its profile and runs the
+             overlay. Only runs while "Game watcher" is on. -->
+        <service
+            android:name=".GameWatcherService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Watches for a library game coming to the front and applies its saved profile while it is played." />
+        </service>
+
+        <!-- Owns every overlay window: edge handle, game bar,
+             chips, crosshair, mini windows, eye-care, mistouch
+             guards. -->
+        <service
+            android:name=".OverlayService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows the in-game bar, crosshair, chips and mini windows over the game being played." />
+        </service>
+
+        <!-- Screen capture: recording, screenshots, magnifier and
+             text reading, all behind the system's own per-session
+             consent screen. -->
+        <service
+            android:name=".CaptureService"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!-- Notification listener: music controls, quick reply and
+             holding notifications during a game. The USER turns it
+             on by hand in the system settings. -->
+        <service
+            android:name=".GxNotificationListener"
+            android:exported="true"
+            android:label="@string/notification_listener_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Macro + key mapping helper: an accessibility service
+             the USER turns on by hand. It only acts while a macro
+             the user recorded is playing, or on the volume-key
+             taps the user mapped. -->
+        <service
+            android:name=".GxAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/accessibility_service_config" />
+        </service>
+
+        <!-- Network guard: a local VPN that sinkholes every app
+             except the game being played (and apps the user
+             allows). Android shows its own consent screen and the
+             key icon while it runs; it uses the phone's one VPN
+             slot. -->
+        <service
+            android:name=".GxVpnService"
+            android:exported="false"
+            android:label="@string/vpn_service_label"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
+        <!-- Serves a downloaded update file to the system
+             installer. Not exported; the installer gets a per-file
+             read grant with each install intent. -->
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="com.cjd.gxgalaxy.apkprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <!-- Serves screenshot files to the share sheet. -->
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="com.cjd.gxgalaxy.shareprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <!-- ML Kit (v0.2): on-device text reading + translation.
+             Merged by hand from the libraries' own manifests —
+             the init provider, the component-discovery service
+             with every registrar the bundled libraries declare,
+             the Play services version marker, Google's API
+             activity, and the datatransport plumbing ML Kit's
+             telemetry rides on. -->
+        <provider
+            android:name="com.google.mlkit.common.internal.MlKitInitProvider"
+            android:authorities="com.cjd.gxgalaxy.mlkitinitprovider"
+            android:exported="false"
+            android:initOrder="99" />
+
+        <service
+            android:name="com.google.mlkit.common.internal.MlKitComponentDiscoveryService"
+            android:directBootAware="true"
+            android:exported="false">
+            <meta-data
+                android:name="com.google.firebase.components:com.google.mlkit.common.internal.CommonComponentRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.mlkit.vision.common.internal.VisionCommonRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.mlkit.vision.text.internal.TextRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+            <meta-data
+                android:name="com.google.firebase.components:com.google.mlkit.nl.translate.NaturalLanguageTranslateRegistrar"
+                android:value="com.google.firebase.components.ComponentRegistrar" />
+        </service>
+
+        <meta-data
+            android:name="com.google.android.gms.version"
+            android:value="@integer/google_play_services_version" />
+
+        <activity
+            android:name="com.google.android.gms.common.api.GoogleApiActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <service
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <receiver
+            android:name="com.google.android.datatransport.runtime.scheduling.jobscheduling.AlarmManagerSchedulerBroadcastReceiver"
+            android:exported="false" />
+
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            android:exported="false">
+            <meta-data
+                android:name="backend:com.google.android.datatransport.cct.CctBackendFactory"
+                android:value="cct" />
+        </service>
+
+
+        <!-- Quick Settings tile (v0.15): toggles the game bar
+             for the Lobby's picked game from the shade. The
+             user adds it in the tile editor. -->
+        <service
+            android:name=".GxTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_stat_gx"
+            android:label="Gx game bar"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
+
+
+        <!-- In-app feedback form (Settings -> Help). It only
+             prepares a report for the user's own email/share
+             app; nothing is sent from inside the app. -->
+        <activity
+            android:name=".ReportActivity"
+            android:exported="false"
+            android:label="Report a problem"
+            android:windowSoftInputMode="adjustResize" />
+    </application>
+</manifest>

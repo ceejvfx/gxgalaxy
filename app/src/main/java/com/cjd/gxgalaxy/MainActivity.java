@@ -772,6 +772,73 @@ public class MainActivity extends Activity {
         return t;
     }
 
+
+    /** Card dialogs (v0.19): every AlertDialog in this activity
+     *  goes through cardBuilder(), so a long body can never
+     *  push the title or buttons off-screen (the Hatch Help
+     *  bug). The body — message text or a custom view — sits
+     *  in a ScrollView capped at 58% of the screen height;
+     *  the dialog's own title and buttons stay pinned outside
+     *  it. Back and a tap outside always dismiss. */
+    private ScrollView dialogScroll(View content) {
+        ScrollView scroll = new ScrollView(this) {
+            @Override
+            protected void onMeasure(int widthSpec,
+                                     int heightSpec) {
+                int maxH = (int) (getResources()
+                        .getDisplayMetrics().heightPixels
+                        * 0.58f);
+                int mode = MeasureSpec.getMode(heightSpec);
+                if (mode != MeasureSpec.UNSPECIFIED) {
+                    maxH = Math.min(maxH,
+                            MeasureSpec.getSize(heightSpec));
+                }
+                super.onMeasure(widthSpec, MeasureSpec
+                        .makeMeasureSpec(maxH,
+                                MeasureSpec.AT_MOST));
+            }
+        };
+        scroll.setFillViewport(false);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.addView(content, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        return scroll;
+    }
+
+    private AlertDialog.Builder cardBuilder() {
+        return new AlertDialog.Builder(this) {
+            @Override
+            public AlertDialog.Builder setMessage(
+                    CharSequence message) {
+                TextView tv = body(message == null ? ""
+                        : message.toString(), MUTED, 15);
+                tv.setPadding(dp(24), dp(8), dp(24), dp(4));
+                return setView(dialogScroll(tv));
+            }
+
+            @Override
+            public AlertDialog.Builder setView(View view) {
+                return super.setView(dialogScroll(view));
+            }
+
+            @Override
+            public AlertDialog create() {
+                AlertDialog d = super.create();
+                d.setCancelable(true);
+                d.setCanceledOnTouchOutside(true);
+                return d;
+            }
+
+            @Override
+            public AlertDialog show() {
+                AlertDialog d = create();
+                d.show();
+                return d;
+            }
+        };
+    }
+
     private Button primaryButton(String text, View.OnClickListener click) {
         Button b = new Button(this);
         b.setText(text);
@@ -1927,7 +1994,7 @@ public class MainActivity extends Activity {
             }
             msg.append("\n\nFinish these in Setup, come back, "
                     + "and the boost starts by itself.");
-            new AlertDialog.Builder(this)
+            cardBuilder()
                     .setTitle("Before you play")
                     .setMessage(msg.toString())
                     .setPositiveButton("Open Setup", (d, w) -> {
@@ -2447,7 +2514,7 @@ public class MainActivity extends Activity {
         row.addView(play);
         row.setOnClickListener(v -> openGameDetail(g.pkg));
         row.setOnLongClickListener(v -> {
-            new AlertDialog.Builder(this)
+            cardBuilder()
                     .setTitle(g.label)
                     .setItems(new String[]{
                             g.favorite ? "Remove from favorites" : "Add to favorites",
@@ -2463,6 +2530,7 @@ public class MainActivity extends Activity {
                                 }
                                 showTab(1);
                             })
+                    .setNegativeButton("Close", null)
                     .show();
             return true;
         });
@@ -2868,7 +2936,7 @@ public class MainActivity extends Activity {
                     // The Max+ gate (v0.9): the heat warning
                     // comes first, every time the tier is
                     // entered from below.
-                    new AlertDialog.Builder(this)
+                    cardBuilder()
                             .setTitle("Max+ — the hottest tier")
                             .setMessage("Max+ runs this phone at "
                                     + "its limit: the performance "
@@ -3297,7 +3365,7 @@ public class MainActivity extends Activity {
                     public void onStopTrackingTouch(SeekBar s) {
                     }
                 });
-        new AlertDialog.Builder(this)
+        cardBuilder()
                 .setTitle("Cover for " + GameData.labelOf(this, pkg))
                 .setView(box)
                 .setPositiveButton("Use this band", (d, w) -> {
@@ -3489,7 +3557,7 @@ public class MainActivity extends Activity {
         edit.setTextColor(TEXT);
         edit.setHintTextColor(MUTED);
         edit.setPadding(dp(16), dp(8), dp(16), dp(8));
-        new AlertDialog.Builder(this)
+        cardBuilder()
                 .setTitle(title)
                 .setView(edit)
                 .setPositiveButton("Save", (d, w) -> {
@@ -3571,7 +3639,7 @@ public class MainActivity extends Activity {
                         openPage(templatesPage());
                     })));
             c.addView(softButton("Delete this template", v ->
-                    new AlertDialog.Builder(this)
+                    cardBuilder()
                             .setTitle("Delete \"" + t.name + "\"?")
                             .setMessage("The template and both of "
                                     + "its lists go away. Apps on "
@@ -3658,7 +3726,7 @@ public class MainActivity extends Activity {
         }
         msg.append("\nImporting REPLACES the templates you "
                 + "have now, including the migrated Safe list.");
-        new AlertDialog.Builder(this)
+        cardBuilder()
                 .setTitle("Import these templates?")
                 .setMessage(msg.toString())
                 .setPositiveButton("Replace mine", (d, w) -> {
@@ -3712,7 +3780,7 @@ public class MainActivity extends Activity {
                     names[i] = apps.get(i).label;
                     checked[i] = profile.floatingAppsAllowed.contains(apps.get(i).pkg);
                 }
-                new AlertDialog.Builder(this)
+                cardBuilder()
                         .setTitle("Apps allowed during the guard")
                         .setMultiChoiceItems(names, checked,
                                 (d, which, isChecked) -> checked[which] = isChecked)
@@ -3748,7 +3816,7 @@ public class MainActivity extends Activity {
                     names[i] = apps.get(i).label;
                     checked[i] = current.contains(apps.get(i).pkg);
                 }
-                new AlertDialog.Builder(this)
+                cardBuilder()
                         .setTitle(title)
                         .setMultiChoiceItems(names, checked,
                                 (d, which, isChecked) -> checked[which] = isChecked)
@@ -5328,7 +5396,7 @@ public class MainActivity extends Activity {
             }));
         } else {
             rc.addView(softButton("Freeze this game", v -> {
-                new AlertDialog.Builder(this)
+                cardBuilder()
                         .setTitle("Freeze this game?")
                         .setMessage("A frozen game cannot open, run "
                                 + "in the background, or update until "
@@ -6081,7 +6149,7 @@ public class MainActivity extends Activity {
             }, "gx-gov-read").start();
             c.addView(softButton("Set CPU governor to performance",
                     v -> {
-                        new AlertDialog.Builder(this)
+                        cardBuilder()
                                 .setTitle("Performance governor?")
                                 .setMessage("Heat warning: performance "
                                         + "holds the CPU at top clocks. "
@@ -6439,7 +6507,7 @@ public class MainActivity extends Activity {
                 final boolean charging = state;
                 host.addView(softButton(charging
                         ? "Pause charging" : "Resume charging", v ->
-                        new AlertDialog.Builder(this)
+                        cardBuilder()
                                 .setTitle(charging
                                         ? "Pause charging?"
                                         : "Resume charging?")
@@ -6778,7 +6846,7 @@ public class MainActivity extends Activity {
                     CharacterStore.importPack(this, uri);
             ui.post(() -> {
                 if (r.ok) {
-                    new AlertDialog.Builder(this)
+                    cardBuilder()
                             .setTitle("Pack imported")
                             .setMessage(r.pack.name + " by " + r.pack.author
                                     + " is ready. Open the Character page "
@@ -6794,7 +6862,7 @@ public class MainActivity extends Activity {
                     for (String e : r.errors) {
                         sb.append("\n• ").append(e);
                     }
-                    new AlertDialog.Builder(this)
+                    cardBuilder()
                             .setTitle("Pack refused")
                             .setMessage(sb.toString())
                             .setPositiveButton("OK", null)
@@ -7217,7 +7285,7 @@ public class MainActivity extends Activity {
         }
         BackupData.Result r = BackupData.parse(text);
         if (!r.ok) {
-            new AlertDialog.Builder(this)
+            cardBuilder()
                     .setTitle("Not a Gx Galaxy backup")
                     .setMessage(r.error)
                     .setPositiveButton("OK", null)
@@ -7247,7 +7315,7 @@ public class MainActivity extends Activity {
         sb.append("\n\nImporting replaces the matching settings "
                 + "on this phone. Settings the file does not mention "
                 + "stay as they are.");
-        new AlertDialog.Builder(this)
+        cardBuilder()
                 .setTitle("Import this backup?")
                 .setMessage(sb.toString())
                 .setNegativeButton("Cancel", null)
@@ -7889,7 +7957,7 @@ public class MainActivity extends Activity {
             startActivity(Intent.createChooser(share, "Share"));
         }));
         col.addView(softButton("Delete", v ->
-                new AlertDialog.Builder(this)
+                cardBuilder()
                         .setTitle("Delete this file?")
                         .setMessage(f.getName()
                                 + " will be deleted from the "
@@ -8164,6 +8232,9 @@ public class MainActivity extends Activity {
         section.addView(primaryButton("Help", v -> {
             detailPkg = "help";
             openPage(helpPage());
+        }));
+        section.addView(softButton("Report a problem \u2014 bug or suggestion", v -> {
+            startActivity(new Intent(this, ReportActivity.class));
         }));
         section.addView(softButton("Setup wizard \u2014 name, avatar, style", v -> {
             openWizard();
@@ -8495,7 +8566,7 @@ public class MainActivity extends Activity {
 
     /** What's new (v0.15): the release list in a dialog. */
     private void showWhatsNew() {
-        new AlertDialog.Builder(this)
+        cardBuilder()
                 .setTitle(WhatsNew.TITLE)
                 .setMessage(WhatsNew.body()
                         + "\n\nIn development — early build, "
@@ -8513,6 +8584,13 @@ public class MainActivity extends Activity {
         android.widget.ProgressBar bar = bodyView.findViewById(R.id.pbPopupDownload);
         whats.setText(entry.whatsNew == null || entry.whatsNew.isEmpty()
                 ? "A newer Gx Galaxy is ready." : entry.whatsNew);
+        // v0.19: a long what's-new scrolls inside its own
+        // capped ScrollView; the label, download progress
+        // and status below it stay pinned and visible.
+        LinearLayout updateBox = (LinearLayout) bodyView;
+        int whatsAt = updateBox.indexOfChild(whats);
+        updateBox.removeView(whats);
+        updateBox.addView(dialogScroll(whats), whatsAt);
         final AlertDialog[] dlg = new AlertDialog[1];
         dlg[0] = new AlertDialog.Builder(this)
                 .setTitle("Update found — Gx Galaxy " + entry.versionName)
@@ -8521,7 +8599,9 @@ public class MainActivity extends Activity {
                 .setNegativeButton("Later", null)
                 .setNeutralButton("Skip this version", (d, w) ->
                         UpdateChecker.skip(this, entry.versionCode))
+                .setCancelable(true)
                 .create();
+        dlg[0].setCanceledOnTouchOutside(true);
         dlg[0].setOnShowListener(d -> {
             Button update = dlg[0].getButton(AlertDialog.BUTTON_POSITIVE);
             update.setOnClickListener(v -> {

@@ -5878,7 +5878,42 @@ public class OverlayService extends Service {
         LinearLayout bodyBox = new LinearLayout(this);
         bodyBox.setOrientation(LinearLayout.VERTICAL);
         bodyBox.setTag("body");
-        card.addView(bodyBox);
+        // v0.19: the body scrolls inside a capped area (58%
+        // of the screen height) under the pinned header, so
+        // a long help/picker body can never push its buttons
+        // off-screen or clip them unreachable — the header
+        // title and its close mark always stay visible.
+        ScrollView bodyScroll = new ScrollView(this) {
+            @Override
+            protected void onMeasure(int widthSpec,
+                                     int heightSpec) {
+                int maxH = (int) (getResources()
+                        .getDisplayMetrics().heightPixels
+                        * 0.58f);
+                int mode = MeasureSpec.getMode(heightSpec);
+                if (mode != MeasureSpec.UNSPECIFIED) {
+                    maxH = Math.min(maxH,
+                            MeasureSpec.getSize(heightSpec));
+                }
+                super.onMeasure(widthSpec, MeasureSpec
+                        .makeMeasureSpec(maxH,
+                                MeasureSpec.AT_MOST));
+            }
+        };
+        bodyScroll.setFillViewport(false);
+        bodyScroll.setVerticalScrollBarEnabled(true);
+        bodyScroll.addView(bodyBox, new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        // Dialog windows get the capped scroll; tool windows
+        // (notes, browser, calc...) keep their resizable
+        // stretch bodies exactly as before.
+        if (dialog) {
+            card.addView(bodyScroll);
+        } else {
+            bodyScroll.removeView(bodyBox);
+            card.addView(bodyBox);
+        }
         m.bodyBox = bodyBox;
 
         // Remembered geometry for this tool. A dialog window

@@ -72,6 +72,7 @@ set -e
     $SRC/StartGuide.java \
     $SRC/FrameMeter.java \
     $SRC/BackNav.java \
+    $SRC/ReportLogic.java \
     desktop-test/TestMain.java \
     desktop-test/CatalogueMain.java
 
