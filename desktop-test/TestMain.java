@@ -49,6 +49,7 @@ import com.cjd.gxgalaxy.ScreenModes;
 import com.cjd.gxgalaxy.WizardFlow;
 import com.cjd.gxgalaxy.Appearance;
 import com.cjd.gxgalaxy.WhatsNew;
+import com.cjd.gxgalaxy.StartGuide;
 import com.cjd.gxgalaxy.FrameMeter;
 
 import java.util.ArrayList;
@@ -164,6 +165,7 @@ public class TestMain {
         testLobbyWallpaper();
         testProfileV10();
         testWizardFlow();
+        testStartGuide();
         testScreenModes();
         testLaunchSteps();
         testAchievements();
@@ -3521,4 +3523,17 @@ public class TestMain {
                                 .equals("2.0h"),
                 "chart figures stay short");
     }
+    private static void testStartGuide() {
+        System.out.println("StartGuide (v0.16):");
+        check(StartGuide.gamesEmptyAction(true, false) == StartGuide.ADD_GAME,
+                "empty library offers Add a game");
+        check(StartGuide.gamesEmptyAction(false, true) == StartGuide.CLEAR_SEARCH,
+                "search with no match offers Clear search");
+        check(StartGuide.gamesEmptyLabel(StartGuide.ADD_GAME).equals("Add a game")
+                && StartGuide.HELP_TEXT.contains("No root")
+                && StartGuide.HELP_TEXT.contains("in development")
+                && StartGuide.HELP_TEXT.contains("Works offline"),
+                "guide plain, in-development and offline honest");
+    }
+
 }
