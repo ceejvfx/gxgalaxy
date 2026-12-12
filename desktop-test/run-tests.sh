@@ -71,6 +71,7 @@ set -e
     $SRC/WhatsNew.java \
     $SRC/StartGuide.java \
     $SRC/FrameMeter.java \
+    $SRC/BackNav.java \
     desktop-test/TestMain.java \
     desktop-test/CatalogueMain.java
 

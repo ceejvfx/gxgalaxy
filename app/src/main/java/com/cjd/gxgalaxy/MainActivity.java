@@ -201,6 +201,19 @@ public class MainActivity extends Activity {
     private View tourSettingsView;
     /** The tour overlay while it is up. */
     private TourView tourView;
+    /** The current sub-page's own back action — the exact
+     *  runnable its on-screen back row runs (v0.18). The
+     *  hardware Back key runs it too, so the two can
+     *  never disagree about where "back" goes. Null on a
+     *  tab page. */
+    private Runnable pageBackAction;
+    /** The Games tab search field while that page is up,
+     *  so Back can clear a search before anything else. */
+    private EditText gamesSearchField;
+    /** When Back was last pressed at the root (Lobby,
+     *  nothing open): a second press inside BackNav's
+     *  window exits; one press only shows the hint. */
+    private long lastRootBackMs;
 
     /** Shizuku's answer to our permission request: refresh
      *  the Access page if it is showing. Denial is a state
@@ -446,6 +459,75 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Ends the coach-mark tour (its own finish, or Back). */
+    private void endTour() {
+        if (tourView == null) return;
+        ViewGroup decor = (ViewGroup) getWindow().getDecorView();
+        decor.removeView(tourView);
+        tourView = null;
+        GxStore.of(this).setTourDone(true);
+    }
+
+    /**
+     * Back walks back inside the app first (v0.18): the
+     * tour closes; a sub-page returns to its parent by
+     * running the very action its on-screen back row
+     * runs; the wizard steps back (and leaves from its
+     * first step); a Games search clears; Games/Settings
+     * return to the Lobby. Only at the root does Back
+     * exit, and only on a second press inside BackNav's
+     * window. Dialogs dismiss themselves (the system
+     * routes Back to them before here). The launch
+     * theatre is a running boost: Back explains instead
+     * of abandoning it.
+     */
+    @Override
+    public void onBackPressed() {
+        if (theatreRunning) {
+            toast("Boosting \u2014 tap to skip the wait, "
+                    + "the game opens in a moment.");
+            return;
+        }
+        if (tourView != null) {
+            endTour();
+            return;
+        }
+        if ("wizard".equals(detailPkg)) {
+            if (wizardStepIdx > 0) {
+                wizardGo(wizardStepIdx - 1);
+            } else {
+                finishWizard();
+            }
+            return;
+        }
+        if (detailPkg != null) {
+            Runnable back = pageBackAction;
+            pageBackAction = null;
+            if (back != null) {
+                back.run();
+            } else {
+                showTab(currentTab);
+            }
+            return;
+        }
+        if (currentTab == 1 && gamesSearchField != null
+                && gamesSearchField.getText().length() > 0) {
+            gamesSearchField.setText("");
+            return;
+        }
+        if (currentTab != 0) {
+            showTab(0);
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (BackNav.isExitPress(now, lastRootBackMs)) {
+            super.onBackPressed();
+            return;
+        }
+        lastRootBackMs = now;
+        toast(BackNav.EXIT_HINT);
+    }
+
     // ---------------------------------------------------------------
     // Shell: tabs and pages
 
@@ -508,6 +590,10 @@ public class MainActivity extends Activity {
     private void showTab(int tab) {
         currentTab = tab;
         detailPkg = null;
+        pageBackAction = null;
+        gamesSearchField = null;
+        // Moving anywhere disarms a pending root exit.
+        lastRootBackMs = 0;
         View page;
         switch (tab) {
             case 1:
@@ -581,6 +667,9 @@ public class MainActivity extends Activity {
     }
 
     private TextView backRow(String title, Runnable back) {
+        // Remember where this page's back goes: the phone
+        // Back button runs the same action (v0.18).
+        pageBackAction = back;
         TextView t = new TextView(this);
         t.setText("‹  " + title);
         t.setTextColor(CYAN);
@@ -2235,6 +2324,7 @@ public class MainActivity extends Activity {
         col.addView(sub("Tap Play, or tap a game for settings."));
 
         EditText search = new EditText(this);
+        gamesSearchField = search;
         search.setHint("Search games");
         search.setTextColor(TEXT);
         search.setHintTextColor(MUTED);
@@ -4945,11 +5035,7 @@ public class MainActivity extends Activity {
             return;
         }
         final ViewGroup decor = (ViewGroup) getWindow().getDecorView();
-        tourView = new TourView(this, steps, () -> {
-            decor.removeView(tourView);
-            tourView = null;
-            GxStore.of(this).setTourDone(true);
-        });
+        tourView = new TourView(this, steps, this::endTour);
         decor.addView(tourView, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));

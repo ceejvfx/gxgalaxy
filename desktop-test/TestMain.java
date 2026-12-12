@@ -49,6 +49,7 @@ import com.cjd.gxgalaxy.ScreenModes;
 import com.cjd.gxgalaxy.WizardFlow;
 import com.cjd.gxgalaxy.Appearance;
 import com.cjd.gxgalaxy.WhatsNew;
+import com.cjd.gxgalaxy.BackNav;
 import com.cjd.gxgalaxy.StartGuide;
 import com.cjd.gxgalaxy.FrameMeter;
 
@@ -166,6 +167,7 @@ public class TestMain {
         testProfileV10();
         testWizardFlow();
         testStartGuide();
+        testBackNav();
         testScreenModes();
         testLaunchSteps();
         testAchievements();
@@ -3431,14 +3433,14 @@ public class TestMain {
                 && Appearance.isLight(Appearance.SYSTEM, false)
                 && !Appearance.isLight(Appearance.SYSTEM, true),
                 "Light/Dark/System resolve against the phone's night mode");
-        check(WhatsNew.shouldShow(0, 17, true)
-                && WhatsNew.shouldShow(16, 17, true)
-                && !WhatsNew.shouldShow(17, 17, true)
-                && !WhatsNew.shouldShow(0, 17, false),
+        check(WhatsNew.shouldShow(0, 18, true)
+                && WhatsNew.shouldShow(17, 18, true)
+                && !WhatsNew.shouldShow(18, 18, true)
+                && !WhatsNew.shouldShow(0, 18, false),
                 "what's new shows once after an update, never fresh");
         check(WhatsNew.body().contains("Works offline")
-                && WhatsNew.body().contains("Less scrolling")
-                && WhatsNew.body().contains("Help")
+                && WhatsNew.body().contains("Back button")
+                && WhatsNew.body().contains("game bar")
                 && WhatsNew.ITEMS.length >= 4,
                 "what's new carries the offline-first line");
         FrameMeter m = new FrameMeter();
@@ -3536,6 +3538,20 @@ public class TestMain {
                 && StartGuide.HELP_TEXT.contains("in development")
                 && StartGuide.HELP_TEXT.contains("Works offline"),
                 "guide plain, in-development and offline honest");
+    }
+    private static void testBackNav() {
+        System.out.println("BackNav (v0.18):");
+        check(!BackNav.isExitPress(10000, 0),
+                "first root Back never exits");
+        check(BackNav.isExitPress(10000, 9000)
+                && BackNav.isExitPress(10000, 8000),
+                "second root Back inside the window exits");
+        check(!BackNav.isExitPress(10001, 8000)
+                && !BackNav.isExitPress(9000, 10000),
+                "stale or future arm never exits");
+        check(BackNav.EXIT_HINT.equals("Press Back again to exit")
+                && BackNav.EXIT_WINDOW_MS == 2000L,
+                "family hint wording and window");
     }
 
 }

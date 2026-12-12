@@ -34,6 +34,7 @@ import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -598,6 +599,12 @@ public class OverlayService extends Service {
                 WindowManager.LayoutParams.WRAP_CONTENT, 0);
         bp.gravity = Gravity.TOP;
         addView(tapBar, bp);
+        Runnable cancelRecording = () -> {
+            stopTapRecording(false);
+            toast("Tap recording cancelled \u2014 nothing saved");
+        };
+        backKey(tapCatcher, cancelRecording);
+        backKey(tapBar, cancelRecording);
     }
 
     private void stopTapRecording(boolean save) {
@@ -689,6 +696,34 @@ public class OverlayService extends Service {
             wm.removeView(v);
         } catch (Exception ignored) {
         }
+    }
+
+    /**
+     * The phone Back button inside a modal overlay window
+     * (v0.18): the game bar, the wings, every mini window
+     * and the full-screen covers close on Back, and the
+     * press never reaches the game underneath — Back
+     * closes our layer, it does not exit the game or the
+     * app. The window must be focusable (no
+     * FLAG_NOT_FOCUSABLE) for keys to arrive at all; the
+     * modal windows already were, they just never
+     * listened. Passive windows (handle, chips,
+     * crosshair, guards) stay not-focusable on purpose:
+     * with nothing modal open, Back belongs to the game.
+     * A text field inside keeps its own keys; an
+     * unhandled Back bubbles up to this listener.
+     */
+    private void backKey(View root, Runnable action) {
+        root.setFocusable(true);
+        root.setFocusableInTouchMode(true);
+        root.setOnKeyListener((v, keyCode, event) -> {
+            if (keyCode != KeyEvent.KEYCODE_BACK) return false;
+            if (event.getAction() == KeyEvent.ACTION_UP) {
+                action.run();
+            }
+            return true;
+        });
+        root.post(root::requestFocus);
     }
 
     private int dp(float v) {
@@ -2615,6 +2650,7 @@ public class OverlayService extends Service {
             return true;
         });
         addView(afkView, p);
+        backKey(afkView, this::exitAfk);
         try {
             PowerManager pm = (PowerManager)
                     getSystemService(POWER_SERVICE);
@@ -3397,6 +3433,7 @@ public class OverlayService extends Service {
             return false;
         });
         addView(barView, fp);
+        backKey(barView, this::closeBars);
     }
 
     // The Console Deck (v0.11) ----------------------------------
@@ -3615,6 +3652,7 @@ public class OverlayService extends Service {
             return false;
         });
         addView(barView, p);
+        backKey(barView, this::closeBars);
 
         // The centre clock + battery, ticking while the deck
         // is up and parked the moment it closes.
@@ -4206,6 +4244,9 @@ public class OverlayService extends Service {
         p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         p.y = dp(64);
         addView(paradeView, p);
+        // Back hides this window only; the parade itself
+        // keeps its Stop button here and in the note.
+        backKey(paradeView, this::hideParadeWindow);
     }
 
     private void hideParadeWindow() {
@@ -4242,6 +4283,7 @@ public class OverlayService extends Service {
         p.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
         p.y = dp(64);
         addView(note, p);
+        backKey(note, () -> removeView(note));
         ui.postDelayed(() -> removeView(note), 9000);
     }
 
@@ -4337,6 +4379,7 @@ public class OverlayService extends Service {
                 WindowManager.LayoutParams.MATCH_PARENT,
                 WindowManager.LayoutParams.MATCH_PARENT, 0);
         addView(wingView, p);
+        backKey(wingView, this::closeBars);
 
         leftWing.setTranslationX(-wingW);
         rightWing.setTranslationX(wingW);
@@ -5961,6 +6004,7 @@ public class OverlayService extends Service {
             }
         });
         addView(m.root, m.params);
+        backKey(m.root, () -> closeMini(m));
         if (m.params.height > 0) stretchBodies(m);
         minis.add(m);
         // A window sized in portrait can stand taller than a
@@ -6833,14 +6877,19 @@ public class OverlayService extends Service {
             toast("Template capture cancelled");
         });
         bar.addView(cancel);
+        // Focusable (v0.18) so Back cancels the capture
+        // instead of reaching the app underneath.
         WindowManager.LayoutParams bp = overlayParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.WRAP_CONTENT,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE);
+                WindowManager.LayoutParams.WRAP_CONTENT, 0);
         bp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         bp.y = dp(24);
         tplBarView = bar;
         addView(bar, bp);
+        backKey(bar, () -> {
+            cancelTemplateCapture();
+            toast("Template capture cancelled");
+        });
         toast("Drag the square over the on-screen button, then tap Capture");
     }
 
@@ -6995,10 +7044,15 @@ public class OverlayService extends Service {
             return true;
         });
         pointCatchView = catcher;
+        // Focusable (v0.18) so Back cancels the pick
+        // instead of reaching the app underneath.
         addView(catcher, overlayParams(
                 WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE));
+                WindowManager.LayoutParams.MATCH_PARENT, 0));
+        backKey(catcher, () -> {
+            cancelPointPicker();
+            toast("Tap point pick cancelled");
+        });
         toast("Tap the exact spot this trigger should tap");
     }
 

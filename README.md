@@ -11,7 +11,7 @@ theirs is copied).
 **Status: in development — early builds, free to try.**
 
 - Package: `com.cjd.gxgalaxy`
-- Version: 0.17 (versionCode 17)
+- Version: 0.18 (versionCode 18)
 - Android 8.0+ (minSdk 26, targetSdk 34)
 - Signed with its OWN key — see `signing/keystore-info.txt`.
   All of Carl's apps have different packages AND different
@@ -685,6 +685,15 @@ fourth rung. Eight items, all our own implementations:
    note states the 48 °C cut-off. The short tag in the
    bar's mode segment reads Max+; Performance now reads
    Perf.
+
+## What's new in v0.18
+
+- **Back stays in the app**: sub-pages return to their
+  parent, the setup wizard steps back, a Games search
+  clears, Games/Settings return to the Lobby, and only at
+  the Lobby does Back exit, on a second press. In a game,
+  Back closes the game bar, wings, mini windows and
+  full-screen covers instead of reaching the game.
 
 ## What's new in v0.17
 
