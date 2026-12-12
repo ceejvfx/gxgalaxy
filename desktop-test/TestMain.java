@@ -3431,13 +3431,15 @@ public class TestMain {
                 && Appearance.isLight(Appearance.SYSTEM, false)
                 && !Appearance.isLight(Appearance.SYSTEM, true),
                 "Light/Dark/System resolve against the phone's night mode");
-        check(WhatsNew.shouldShow(0, 15, true)
-                && WhatsNew.shouldShow(14, 15, true)
-                && !WhatsNew.shouldShow(15, 15, true)
-                && !WhatsNew.shouldShow(0, 15, false),
+        check(WhatsNew.shouldShow(0, 17, true)
+                && WhatsNew.shouldShow(16, 17, true)
+                && !WhatsNew.shouldShow(17, 17, true)
+                && !WhatsNew.shouldShow(0, 17, false),
                 "what's new shows once after an update, never fresh");
         check(WhatsNew.body().contains("Works offline")
-                && WhatsNew.ITEMS.length >= 6,
+                && WhatsNew.body().contains("Less scrolling")
+                && WhatsNew.body().contains("Help")
+                && WhatsNew.ITEMS.length >= 4,
                 "what's new carries the offline-first line");
         FrameMeter m = new FrameMeter();
         long t0 = 1_000_000_000L;
