@@ -219,7 +219,7 @@ public class MainActivity extends Activity {
                             ? "Shizuku allowed Gx Galaxy — pick "
                                     + "“Use Shizuku” on the Access page."
                             : "Shizuku did not allow Gx Galaxy. "
-                                    + "Non-root mode keeps working.");
+                                    + "No root mode keeps working.");
                 });
             };
     private static final int REQ_PERMS = 7002;
@@ -745,7 +745,7 @@ public class MainActivity extends Activity {
         View page = pageColumn();
         LinearLayout col = columnOf(page);
         col.addView(lobbyTopBar(page));
-        col.addView(sub("Pick a game in the ring, boost, play — the bar, crosshair and chips come with you."));
+        col.addView(sub("Pick a game, tap BOOST & PLAY. In development — early build, free to try."));
 
         final boolean landscape = getResources().getConfiguration()
                 .orientation
@@ -1109,10 +1109,17 @@ public class MainActivity extends Activity {
             blp.gravity = Gravity.CENTER_HORIZONTAL;
             blp.topMargin = dp(18);
             boHost.addView(bo, blp);
-            TextView empty = body("No games found yet. Android marks some apps as games on its own; "
-                    + "any other app can be added from the Games tab.", MUTED, 13.5f);
+            TextView empty = body("No games yet. Add your first game "
+                    + "and it will appear here, ready to boost and play.",
+                    MUTED, 13.5f);
             empty.setGravity(Gravity.CENTER);
             boHost.addView(empty);
+            boHost.addView(primaryButton("Add a game",
+                    v -> openAppPicker()));
+            boHost.addView(softButton("How Gx Galaxy works", v -> {
+                detailPkg = "help";
+                openPage(helpPage());
+            }));
             return;
         }
 
@@ -1731,7 +1738,7 @@ public class MainActivity extends Activity {
         if (!GxStore.of(this).watcherOn()) return null;
         if (!GameData.hasUsageAccess(this)) {
             return "On, but usage access is off — the watcher cannot "
-                    + "see games yet. Turn it on in Setup — ways in.";
+                    + "see games yet. Turn it on in Setup — permissions.";
         }
         if (GameWatcherService.STATE_PAUSED.equals(GameWatcherService.state())) {
             return "The watcher hit a problem and paused itself. "
@@ -1747,7 +1754,7 @@ public class MainActivity extends Activity {
      * Do Not Disturb access only gates a game whose Game
      * Focus is on (it is Focus that moves the DND filter);
      * a live shell helper is an advisory note in the dialog,
-     * never a blocker — the boost has a full non-root tier.
+     * never a blocker — the boost has a full no root tier.
      */
     private List<String> gateMissing(String pkg) {
         List<String> missing = new ArrayList<>();
@@ -2198,7 +2205,7 @@ public class MainActivity extends Activity {
         View page = pageColumn();
         LinearLayout col = columnOf(page);
         col.addView(header("Games"));
-        col.addView(sub("Your library. Tap a game for its profile, macros and stats. Long-press to favorite or hide."));
+        col.addView(sub("Tap Play to boost and play. Tap a game for its settings. Long-press to favorite or hide."));
 
         EditText search = new EditText(this);
         search.setHint("Search games");
@@ -2211,13 +2218,15 @@ public class MainActivity extends Activity {
         slp.topMargin = dp(12);
         col.addView(search, slp);
 
+        col.addView(primaryButton("Add a game", v -> openAppPicker()));
+
         LinearLayout listHost = new LinearLayout(this);
         listHost.setOrientation(LinearLayout.VERTICAL);
         col.addView(listHost);
-
-        col.addView(softButton("Add any app", v -> openAppPicker()));
+        listHost.addView(body("Loading your games\u2026", MUTED, 13));
 
         final List<GameData.GameInfo> all = new ArrayList<>();
+        final boolean[] loaded = {false};
         Runnable render = () -> {
             listHost.removeAllViews();
             String q = search.getText().toString().toLowerCase().trim();
@@ -2225,8 +2234,31 @@ public class MainActivity extends Activity {
                 if (!q.isEmpty() && !g.label.toLowerCase().contains(q)) continue;
                 listHost.addView(gameRow(g));
             }
-            if (listHost.getChildCount() == 0) {
-                listHost.addView(body("Nothing matches.", MUTED, 13));
+            if (listHost.getChildCount() == 0 && loaded[0]) {
+                boolean searching = !q.isEmpty();
+                int action = StartGuide.gamesEmptyAction(
+                        all.isEmpty(), searching);
+                LinearLayout empty = card();
+                TextView t = body(searching
+                        ? "No game matches \u201C" + q + "\u201D."
+                        : "No games yet.", TEXT, 15);
+                t.setTypeface(Typeface.DEFAULT_BOLD);
+                empty.addView(t);
+                empty.addView(body(searching
+                        ? "Check the spelling, or clear the search "
+                                + "to see every game again."
+                        : "Android lists some games on its own. "
+                                + "Add any other app as a game here.",
+                        MUTED, 12.5f));
+                empty.addView(primaryButton(
+                        StartGuide.gamesEmptyLabel(action), v -> {
+                    if (action == StartGuide.CLEAR_SEARCH) {
+                        search.setText("");
+                    } else {
+                        openAppPicker();
+                    }
+                }));
+                listHost.addView(empty);
             }
         };
         search.addTextChangedListener(new android.text.TextWatcher() {
@@ -2248,6 +2280,7 @@ public class MainActivity extends Activity {
             ui.post(() -> {
                 all.clear();
                 all.addAll(lib);
+                loaded[0] = true;
                 render.run();
             });
         }).start();
@@ -2314,19 +2347,23 @@ public class MainActivity extends Activity {
     private void openAppPicker() {
         View page = pageColumn();
         LinearLayout col = columnOf(page);
-        col.addView(backRow("Add any app", () -> showTab(1)));
-        col.addView(sub("Every app with a launcher icon. Games Android does not mark as games appear in the library once added here."));
+        col.addView(backRow("Add a game", () -> showTab(1)));
+        col.addView(sub("Tap any app to add it as a game. It will appear in Games and the Lobby."));
         LinearLayout listHost = new LinearLayout(this);
         listHost.setOrientation(LinearLayout.VERTICAL);
         col.addView(listHost);
+        listHost.addView(body("Loading your apps\u2026", MUTED, 13));
         openPage(page);
         new Thread(() -> {
             List<GameData.GameInfo> apps = GameData.allLaunchableApps(this);
             Set<String> inLib = new HashSet<>();
             for (GameData.GameInfo g : GameData.library(this)) inLib.add(g.pkg);
             ui.post(() -> {
+                listHost.removeAllViews();
+                int shownApps = 0;
                 for (GameData.GameInfo g : apps) {
                     if (inLib.contains(g.pkg)) continue;
+                    shownApps++;
                     TextView t = body(g.label, TEXT, 15);
                     t.setPadding(0, dp(10), 0, dp(10));
                     t.setOnClickListener(v -> {
@@ -2339,6 +2376,19 @@ public class MainActivity extends Activity {
                         showTab(1);
                     });
                     listHost.addView(t);
+                }
+                if (shownApps == 0) {
+                    LinearLayout empty = card();
+                    TextView t = body("Everything is already added.",
+                            TEXT, 15);
+                    t.setTypeface(Typeface.DEFAULT_BOLD);
+                    empty.addView(t);
+                    empty.addView(body("Every app that can be a game "
+                            + "is already in your library.",
+                            MUTED, 12.5f));
+                    empty.addView(primaryButton("Go to Games",
+                            v -> showTab(1)));
+                    listHost.addView(empty);
                 }
             });
         }).start();
@@ -3598,7 +3648,7 @@ public class MainActivity extends Activity {
         LinearLayout c = card();
         java.util.Set<String> safe = store.safeApps();
         if (safe.isEmpty()) {
-            c.addView(body("The Safe list is empty.", MUTED, 13));
+            c.addView(body("No Safe apps yet. Tap Choose apps to protect chat, music or anything you must not stop.", MUTED, 13));
         } else {
             List<String> sorted = new ArrayList<>(safe);
             Collections.sort(sorted,
@@ -3627,7 +3677,7 @@ public class MainActivity extends Activity {
         LinearLayout c = card();
         List<String> floats = GameStore.floatList(store);
         if (floats.isEmpty()) {
-            c.addView(body("No apps on your float list yet.", MUTED, 13));
+            c.addView(body("No floating apps yet. Tap Choose apps to pick apps you can float over a game.", MUTED, 13));
         } else {
             for (String pkg : floats) {
                 c.addView(body(GameData.labelOf(this, pkg), TEXT, 13.5f));
@@ -3777,12 +3827,40 @@ public class MainActivity extends Activity {
     // ---------------------------------------------------------------
     // SETUP ("Ways in")
 
+    /** Simple guide (v0.16): plain steps, modes, offline. */
+    private View helpPage() {
+        View page = pageColumn();
+        LinearLayout col = columnOf(page);
+        col.addView(backRow("Help", () -> showTab(2)));
+        col.addView(header("How Gx Galaxy works"));
+        col.addView(sub("In development \u2014 early build, free to try. "
+                + "Works offline; online only adds a few extras."));
+        LinearLayout c = card();
+        c.addView(body(StartGuide.HELP_TEXT, TEXT, 13.5f));
+        col.addView(c);
+        col.addView(primaryButton("Add a game", v -> openAppPicker()));
+        col.addView(softButton("Go to Games", v -> showTab(1)));
+        col.addView(softButton("Setup \u2014 permissions, one by one", v -> {
+            detailPkg = "setup";
+            openPage(setupPage());
+        }));
+        col.addView(softButton("Choose a mode \u2014 No root, Shizuku, Root", v -> {
+            detailPkg = "access";
+            openPage(accessModePage());
+        }));
+        col.addView(softButton("Take the Lobby tour", v -> {
+            showTab(0);
+            ui.postDelayed(this::startTour, 450);
+        }));
+        return page;
+    }
+
     private View setupPage() {
         View page = pageColumn();
         LinearLayout col = columnOf(page);
-        col.addView(backRow("Setup — ways in", () -> showTab(2)));
+        col.addView(backRow("Setup — permissions", () -> showTab(2)));
         col.addView(sub("Each access unlocks something named under it. Nothing here is taken quietly: every one is a system screen you approve yourself."));
-        col.addView(softButton("Access modes — what Non-root, Shizuku and Root can do", v -> {
+        col.addView(softButton("Choose a mode — No root, Shizuku, Root", v -> {
             detailPkg = "access";
             openPage(accessModePage());
         }));
@@ -4254,7 +4332,7 @@ public class MainActivity extends Activity {
         LinearLayout col = wizardColumn();
         PrivCaps.Tier tier = PrivAccess.liveTier(this);
         String[][] modes = {
-                {"Non-root", "Works on any phone, no setup. The "
+                {"No root", "Works on any phone, no setup. The "
                         + "boost, the bar, Game Focus and the "
                         + "watcher all run; the deep shell tools "
                         + "stay off."},
@@ -4286,7 +4364,7 @@ public class MainActivity extends Activity {
             c.addView(body(modes[i][1], MUTED, 12.5f));
             col.addView(c);
         }
-        col.addView(body("Non-root is always live — the other two "
+        col.addView(body("No root is always live — the other two "
                 + "are set up on the Access mode page, whenever "
                 + "you like. Nothing here blocks the wizard.",
                 MUTED, 12));
@@ -4567,7 +4645,7 @@ public class MainActivity extends Activity {
                 {"Player", name.isEmpty() ? "No name yet" : name},
                 {"Access", PrivCaps.shellLive(PrivAccess.liveTier(this))
                         ? PrivAccess.liveTier(this).name()
-                        : "Non-root"},
+                        : "No root"},
                 {"Panel style", PanelStyles.name(store.panelStyle())},
                 {"Screen mode", ScreenModes.name(store.screenMode())},
                 {"Glass effect", store.glassOn() ? "On" : "Off"},
@@ -4857,7 +4935,7 @@ public class MainActivity extends Activity {
     // ACCESS MODE
 
     /**
-     * The three ways in — Non-root, Shizuku, Root — with live
+     * The three ways in — No root, Shizuku, Root — with live
      * detection, the mode that is actually active, a setup
      * guide per mode, and the honest feature matrix
      * (AccessMatrix, folded with the live tier by PrivCaps).
@@ -5165,8 +5243,8 @@ public class MainActivity extends Activity {
     private View accessModePage() {
         View page = pageColumn();
         LinearLayout col = columnOf(page);
-        col.addView(backRow("Access mode", () -> showTab(2)));
-        col.addView(sub("Three ways in. Non-root is the default and everything works. The family's shell helper (new in v0.5) lets Shizuku or Root unlock the deeper tools — true FPS, one-tap force-stop boost, freeze, cache trim and more. This page detects both helpers live and says plainly what each can do."));
+        col.addView(backRow("Choose a mode", () -> showTab(2)));
+        col.addView(sub("Three ways in. No root is the default and everything works. The family's shell helper (new in v0.5) lets Shizuku or Root unlock the deeper tools — true FPS, one-tap force-stop boost, freeze, cache trim and more. This page detects both helpers live and says plainly what each can do."));
 
         final String mode = PrivAccess.mode(this);
         final PrivAccess.ShizukuStatus shizuku =
@@ -5176,15 +5254,15 @@ public class MainActivity extends Activity {
         matrixTier = PrivAccess.liveTier(this);
 
         col.addView(sectionTitle("Your mode now"));
-        col.addView(modeStatusCard("Non-root",
+        col.addView(modeStatusCard("No root",
                 PrivAccess.MODE_NOROOT.equals(mode) ? "ACTIVE" : "READY",
                 PrivAccess.MODE_NOROOT.equals(mode) ? CYAN : MUTED,
-                "Always available. Everything works through Android's own permissions, each granted by you in Setup — ways in."));
+                "Always available. Everything works through Android's own permissions, each granted by you in Setup — permissions."));
         if (!PrivAccess.MODE_NOROOT.equals(mode)) {
-            col.addView(softButton("Use Non-root", v -> {
+            col.addView(softButton("Use No root", v -> {
                 PrivAccess.setMode(this, PrivAccess.MODE_NOROOT);
                 openPage(accessModePage());
-                toast("Non-root mode is on. The helper is not used.");
+                toast("No root mode is on. The helper is not used.");
             }));
         }
 
@@ -5207,7 +5285,7 @@ public class MainActivity extends Activity {
                 shizukuBody = "Shizuku is running, but Gx Galaxy is not "
                         + "allowed yet. Tap the button and allow the "
                         + "request — denial is fine too; everything keeps "
-                        + "working in Non-root mode.";
+                        + "working in No root mode.";
                 break;
             case NOT_RUNNING:
                 shizukuState = "NOT RUNNING";
@@ -5272,7 +5350,7 @@ public class MainActivity extends Activity {
                         openPage(accessModePage());
                     }
                     toast(ok ? "Root answered — it is ready to use."
-                            : "No root answered. Non-root mode "
+                            : "No root answered. No root mode "
                                     + "keeps working as always.");
                 });
             }, "gx-root-check").start();
@@ -5298,10 +5376,10 @@ public class MainActivity extends Activity {
         col.addView(sectionTitle("Set up each mode"));
 
         LinearLayout nr = card();
-        TextView nrt = body("Non-root — set up in Setup", TEXT, 15);
+        TextView nrt = body("No root — set up in Setup", TEXT, 15);
         nrt.setTypeface(Typeface.DEFAULT_BOLD);
         nr.addView(nrt);
-        nr.addView(body("No extra app, no root — just Android's own permission screens, each one approved by you. Open Setup — ways in and turn on what you want:", MUTED, 12.5f));
+        nr.addView(body("No extra app, no root — just Android's own permission screens, each one approved by you. Open Setup — permissions and turn on what you want:", MUTED, 12.5f));
         nr.addView(stepsText(new String[]{
                 "Draw over apps — the game bar, chips, crosshair and mini windows.",
                 "Usage access — playtime figures, game detection, the watcher, and the recent-apps list the force-stop parade works from.",
@@ -5310,7 +5388,7 @@ public class MainActivity extends Activity {
                 "Accessibility helper — macro playback, volume-key mapping, and the Performance force-stop parade (it taps Force stop on App Info pages for you, and reads window text only while a parade runs, only to find that button).",
                 "Ignore battery optimisation — keeps the watcher alive between games.",
         }));
-        nr.addView(softButton("Open Setup — ways in", v -> {
+        nr.addView(softButton("Open Setup — permissions", v -> {
             detailPkg = "setup";
             openPage(setupPage());
         }));
@@ -5562,7 +5640,7 @@ public class MainActivity extends Activity {
         TextView t = body(row.feature, TEXT, 14.5f);
         t.setTypeface(Typeface.DEFAULT_BOLD);
         c.addView(t);
-        String[] modeNames = {"Non-root", "Shizuku", "Root"};
+        String[] modeNames = {"No root", "Shizuku", "Root"};
         for (AccessMatrix.Mode mode : AccessMatrix.Mode.values()) {
             // The effective mark folds the live tier in: a mode
             // above the tier that actually answers reads
@@ -7958,70 +8036,84 @@ public class MainActivity extends Activity {
         View page = pageColumn();
         LinearLayout col = columnOf(page);
         col.addView(header("Settings"));
-        col.addView(softButton("Setup wizard — name, avatar, glass, style", v -> {
-            openWizard();
+        col.addView(sub("Start with Help. Everything else is optional. "
+                + "In development \u2014 early build, free to try."));
+
+        col.addView(sectionTitle("Start here"));
+        col.addView(primaryButton("Help \u2014 how Gx Galaxy works", v -> {
+            detailPkg = "help";
+            openPage(helpPage());
         }));
-        col.addView(softButton("Career — playtime, achievements, game notes", v -> {
-            detailPkg = "career";
-            openPage(careerPage());
+        col.addView(softButton("Setup wizard \u2014 name, avatar, style", v -> {
+            openWizard();
         }));
         col.addView(softButton("Take the Lobby tour again", v -> {
             showTab(0);
             ui.postDelayed(this::startTour, 450);
         }));
-        col.addView(softButton("Setup — ways in", v -> {
+        col.addView(softButton("Setup \u2014 permissions, one by one", v -> {
             detailPkg = "setup";
             openPage(setupPage());
         }));
-        col.addView(softButton("Access mode — Non-root, Shizuku, Root", v -> {
+        col.addView(softButton("Choose a mode \u2014 No root, Shizuku, Root", v -> {
             detailPkg = "access";
             openPage(accessModePage());
         }));
-        col.addView(softButton("Floating apps — your float list", v -> {
+
+        col.addView(sectionTitle("Your games"));
+        col.addView(softButton("Career \u2014 playtime, achievements, notes", v -> {
+            detailPkg = "career";
+            openPage(careerPage());
+        }));
+        col.addView(softButton("Floating apps \u2014 apps over your game", v -> {
             detailPkg = "floats";
             openPage(floatAppsPage());
         }));
-        col.addView(softButton("Safe list — apps the parade never stops", v -> {
+        col.addView(softButton("Safe list \u2014 apps never stopped", v -> {
             detailPkg = "safe";
             openPage(safeListPage());
         }));
-        col.addView(softButton("App Templates — never-close & close-at-start lists", v -> {
+        col.addView(softButton("App lists \u2014 never-close & close-at-start", v -> {
             detailPkg = "templates";
             openPage(templatesPage());
         }));
-        col.addView(softButton("Appearance & Lobby theme — Light/Dark/System, accent", v -> {
-            detailPkg = "theme";
-            openPage(themePage());
-        }));
-        col.addView(softButton("Character — your companion", v -> {
-            detailPkg = "character";
-            openPage(characterPage());
-        }));
-        col.addView(softButton("Game bar style — Galaxy, Compact, High contrast, Console Deck", v -> {
-            detailPkg = "panelstyle";
-            openPage(panelStylePage());
-        }));
-        col.addView(softButton("Task Manager — running apps & memory", v -> {
+        col.addView(softButton("Task Manager \u2014 running apps & memory", v -> {
             detailPkg = "tasks";
             openPage(taskManagerPage());
         }));
-        col.addView(softButton("Music playlist — songs for the game bar", v -> {
-            detailPkg = "playlist";
-            openPage(playlistPage());
-        }));
-        col.addView(softButton("Backup — export / import everything", v -> {
-            detailPkg = "backup";
-            openPage(backupPage());
-        }));
-        col.addView(softButton("Album — your screenshots, recordings & GIFs", v -> {
+        col.addView(softButton("Album \u2014 screenshots, recordings & GIFs", v -> {
             detailPkg = "album";
             openPage(albumPage());
         }));
-        col.addView(softButton("AI Chat — online only, your own key", v -> {
+        col.addView(softButton("Music playlist \u2014 songs for the game bar", v -> {
+            detailPkg = "playlist";
+            openPage(playlistPage());
+        }));
+
+        col.addView(sectionTitle("Look & feel"));
+        col.addView(softButton("Appearance & Lobby theme", v -> {
+            detailPkg = "theme";
+            openPage(themePage());
+        }));
+        col.addView(softButton("Character \u2014 your companion", v -> {
+            detailPkg = "character";
+            openPage(characterPage());
+        }));
+        col.addView(softButton("Game bar style", v -> {
+            detailPkg = "panelstyle";
+            openPage(panelStylePage());
+        }));
+
+        col.addView(sectionTitle("Advanced"));
+        col.addView(softButton("Backup \u2014 export / import everything", v -> {
+            detailPkg = "backup";
+            openPage(backupPage());
+        }));
+        col.addView(softButton("AI Chat \u2014 online only, your own key", v -> {
             detailPkg = "aichat";
             openPage(aiChatPage());
         }));
-        col.addView(softButton("Kernel values — sysctl recipe", v -> {
+        col.addView(softButton("Kernel values \u2014 advanced tweaks", v -> {
             detailPkg = "sysctl";
             openPage(sysctlPage());
         }));
@@ -8114,7 +8206,7 @@ public class MainActivity extends Activity {
         LinearLayout c2 = card();
         List<GameStore.Session> sessions = GameStore.loadSessions(GxStore.of(this));
         if (sessions.isEmpty()) {
-            c2.addView(body("No sessions logged yet.", MUTED, 13));
+            c2.addView(body("No sessions yet. Play a game with BOOST & PLAY and it will show here.", MUTED, 13));
         } else {
             sessions.sort((a, b) -> Long.compare(b.startMs, a.startMs));
             int shown = 0;
