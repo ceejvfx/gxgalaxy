@@ -1,20 +1,18 @@
 package com.cjd.gxgalaxy;
 
-/** What's new (v0.15): one short list per release, shown
+/** What's new (v0.16): one short list per release, shown
  *  once after an update (never on a fresh install — the
  *  setup wizard is that first run) and readable any time
  *  from Settings -> About. Pure logic: desktop-tested. */
 public final class WhatsNew {
-    public static final int CURRENT = 15;
-    public static final String TITLE = "What's new in Gx Galaxy 0.15";
+    public static final int CURRENT = 16;
+    public static final String TITLE = "What's new in Gx Galaxy 0.16";
     public static final String[] ITEMS = {
-        "Light, Dark or System appearance (Settings -> Lobby theme). The in-game bar stays dark over games.",
-        "Six accent colours, now tinting tabs and links too.",
-        "Haptics and an Animations switch in Settings.",
-        "Per-game profile: Boost on launch, game bar on launch, and an FPS overlay switch, saved per game.",
-        "FPS overlay: true game FPS with Shizuku/Root; without a helper it honestly shows the measured display cadence, labelled as not game FPS.",
-        "Quick Settings tile: add the Gx game bar tile to toggle the bar for your picked game.",
-        "Crash report can now be copied in one tap.",
+        "Clearer start: Settings now begins with Help and groups everything under Start here, Your games, Look & feel and Advanced.",
+        "Simple guide in plain English: add a game, BOOST & PLAY, game bar, and what No root, Shizuku and Root mean.",
+        "Empty screens now offer the next step: Add a game in the Lobby and Games, Clear search when nothing matches.",
+        "Consistent labels: No root everywhere, Choose a mode, Setup \u2014 permissions, Add a game.",
+        "In development \u2014 early build, free to try.",
         "Works offline \u2014 online just makes it better. Only AI Chat, the mini browser, update checks and the ping reading use the internet, and they say so.",
     };
     private WhatsNew() {}
