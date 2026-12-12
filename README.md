@@ -11,7 +11,7 @@ theirs is copied).
 **Status: in development — early builds, free to try.**
 
 - Package: `com.cjd.gxgalaxy`
-- Version: 0.15 (versionCode 15)
+- Version: 0.16 (versionCode 16)
 - Android 8.0+ (minSdk 26, targetSdk 34)
 - Signed with its OWN key — see `signing/keystore-info.txt`.
   All of Carl's apps have different packages AND different
@@ -685,6 +685,23 @@ fourth rung. Eight items, all our own implementations:
    note states the 48 °C cut-off. The short tag in the
    bar's mode segment reads Max+; Performance now reads
    Perf.
+
+## What's new in v0.16
+
+- **Clearer start**: Settings begins with Help and groups
+  everything under Start here / Your games / Look & feel /
+  Advanced instead of one flat list.
+- **Simple guide**: plain-English "How Gx Galaxy works"
+  (Settings → Help, Lobby empty state) — add a game,
+  BOOST & PLAY, game bar, and No root / Shizuku / Root in
+  plain words. In development — early build, free to try.
+- **Empty states with a next action**: Lobby and Games offer
+  Add a game, search with no match offers Clear search, the
+  app picker says when everything is already added.
+- **Consistent labels**: No root everywhere (was Non-root),
+  Choose a mode, Setup — permissions, Add a game.
+- Works offline — online only adds AI Chat, mini browser,
+  update checks and ping, labelled where they live.
 
 ## What's new in v0.15
 
