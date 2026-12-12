@@ -11,7 +11,7 @@ theirs is copied).
 **Status: in development — early builds, free to try.**
 
 - Package: `com.cjd.gxgalaxy`
-- Version: 0.16 (versionCode 16)
+- Version: 0.17 (versionCode 17)
 - Android 8.0+ (minSdk 26, targetSdk 34)
 - Signed with its OWN key — see `signing/keystore-info.txt`.
   All of Carl's apps have different packages AND different
@@ -685,6 +685,19 @@ fourth rung. Eight items, all our own implementations:
    note states the 48 °C cut-off. The short tag in the
    bar's mode segment reads Max+; Performance now reads
    Perf.
+
+## What's new in v0.17
+
+- **Less scrolling**: Settings (only Start here open) and
+  each game's page (only Profile open) collapse secondary
+  sections behind tappable headings; Lobby Game watcher
+  collapsed; Games search + Add a game in one row; compact
+  cards, buttons and game rows.
+- **Help in one place**: one Help button in the Lobby top
+  bar and in Settings opens the full guide; main screens
+  keep only a tiny hint.
+- Works offline — online only adds AI Chat, mini browser,
+  update checks and ping, labelled where they live.
 
 ## What's new in v0.16
 
