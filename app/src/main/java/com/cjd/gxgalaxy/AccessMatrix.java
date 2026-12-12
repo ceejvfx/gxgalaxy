@@ -6,7 +6,7 @@ import java.util.List;
 
 /**
  * The Access mode capability matrix: for each of the three
- * ways in (Non-root, Shizuku, Root), what every Gx Galaxy
+ * ways in (No root, Shizuku, Root), what every Gx Galaxy
  * feature can honestly do — the same table the Access mode
  * page shows, so the page and the code can never drift
  * apart. The rows describe each mode's CAPABILITY; which
@@ -92,8 +92,8 @@ public final class AccessMatrix {
         List<Row> r = new ArrayList<>();
         r.add(new Row("Game library",
                 Mark.WORKS, "Reads your installed games and playtime. No helper needed.",
-                Mark.WORKS, "Same as Non-root.",
-                Mark.WORKS, "Same as Non-root."));
+                Mark.WORKS, "Same as No root.",
+                Mark.WORKS, "Same as No root."));
         r.add(new Row("Boost",
                 Mark.LIMITED, "Boost & Play frees memory the public way. Performance mode also force-stops background apps one by one through App Info (the accessibility parade) — Safe list and system apps are always skipped.",
                 Mark.WORKS, "One tap force-stops background apps through the shell helper — no parade, no App Info screens. The result says how many were stopped.",
@@ -104,15 +104,15 @@ public final class AccessMatrix {
                 Mark.WORKS, "Same as Shizuku, through the root helper."));
         r.add(new Row("Chips (Hz / ping / temperature)",
                 Mark.WORKS, "Refresh rate, network ping and battery temperature — all readable without a helper.",
-                Mark.WORKS, "Same as Non-root.",
-                Mark.WORKS, "Same as Non-root."));
+                Mark.WORKS, "Same as No root.",
+                Mark.WORKS, "Same as No root."));
         r.add(new Row("Crosshair",
                 Mark.WORKS, "Drawn over the game. No helper needed.",
-                Mark.WORKS, "Same as Non-root.",
-                Mark.WORKS, "Same as Non-root."));
+                Mark.WORKS, "Same as No root.",
+                Mark.WORKS, "Same as No root."));
         r.add(new Row("Record & screenshot",
                 Mark.WORKS, "Uses Android's screen capture, with your OK each session. Screens that block capture stay blocked — see the FLAG_SECURE row.",
-                Mark.WORKS, "Same capture as Non-root; blocked screens can use the helper's own screenshot (FLAG_SECURE row).",
+                Mark.WORKS, "Same capture as No root; blocked screens can use the helper's own screenshot (FLAG_SECURE row).",
                 Mark.WORKS, "Same as Shizuku."));
         r.add(new Row("Floating apps & mini tools",
                 Mark.LIMITED, "Real apps float only on phones with freeform windows turned on; the built-in mini tools (notes, calculator, timer, mini browser) always work.",
@@ -120,12 +120,12 @@ public final class AccessMatrix {
                 Mark.LIMITED, "Same freeform rule — the helper cannot force a phone to support freeform windows."));
         r.add(new Row("Game Focus (DND & quick reply)",
                 Mark.WORKS, "Do Not Disturb and held notifications while you play, restored when you stop. Needs DND access + notification access — no helper.",
-                Mark.WORKS, "Same as Non-root.",
-                Mark.WORKS, "Same as Non-root."));
+                Mark.WORKS, "Same as No root.",
+                Mark.WORKS, "Same as No root."));
         r.add(new Row("Network guard",
                 Mark.WORKS, "A local VPN keeps other apps off the network during a game. No helper needed.",
-                Mark.WORKS, "Same as Non-root.",
-                Mark.WORKS, "Same as Non-root."));
+                Mark.WORKS, "Same as No root.",
+                Mark.WORKS, "Same as No root."));
         r.add(new Row("Macros & key mapping",
                 Mark.WORKS, "Runs through the accessibility service. The in-app warning stands: some games ban macros — your call.",
                 Mark.WORKS, "Runs through the accessibility service, or — with the helper live — as injected taps through the helper's input tool (see Helper tap injection). The ban warning stands either way.",
@@ -212,7 +212,7 @@ public final class AccessMatrix {
         switch (mode) {
             case SHIZUKU: return "Shizuku";
             case ROOT: return "Root";
-            default: return "Non-root";
+            default: return "No root";
         }
     }
 
