@@ -1,7 +1,6 @@
 package com.cjd.gxgalaxy;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -408,7 +407,7 @@ public class ReportActivity extends Activity {
     }
 
     private void noAppFallback(String message) {
-        new AlertDialog.Builder(this)
+        new CjDialog.Builder(this)
                 .setTitle("Report saved as a draft")
                 .setMessage(message)
                 .setPositiveButton("Copy report",
@@ -567,7 +566,7 @@ public class ReportActivity extends Activity {
     }
 
     private void clearDraft() {
-        new AlertDialog.Builder(this)
+        new CjDialog.Builder(this)
                 .setTitle("Clear this draft?")
                 .setMessage("The report text and screenshot "
                         + "choice are removed from this phone. "

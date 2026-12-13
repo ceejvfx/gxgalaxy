@@ -2,7 +2,7 @@ package com.cjd.gxgalaxy;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.content.DialogInterface;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
@@ -773,70 +773,18 @@ public class MainActivity extends Activity {
     }
 
 
-    /** Card dialogs (v0.19): every AlertDialog in this activity
-     *  goes through cardBuilder(), so a long body can never
-     *  push the title or buttons off-screen (the Hatch Help
-     *  bug). The body — message text or a custom view — sits
-     *  in a ScrollView capped at 58% of the screen height;
-     *  the dialog's own title and buttons stay pinned outside
-     *  it. Back and a tap outside always dismiss. */
-    private ScrollView dialogScroll(View content) {
-        ScrollView scroll = new ScrollView(this) {
-            @Override
-            protected void onMeasure(int widthSpec,
-                                     int heightSpec) {
-                int maxH = (int) (getResources()
-                        .getDisplayMetrics().heightPixels
-                        * 0.58f);
-                int mode = MeasureSpec.getMode(heightSpec);
-                if (mode != MeasureSpec.UNSPECIFIED) {
-                    maxH = Math.min(maxH,
-                            MeasureSpec.getSize(heightSpec));
-                }
-                super.onMeasure(widthSpec, MeasureSpec
-                        .makeMeasureSpec(maxH,
-                                MeasureSpec.AT_MOST));
-            }
-        };
-        scroll.setFillViewport(false);
-        scroll.setVerticalScrollBarEnabled(true);
-        scroll.addView(content, new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT));
-        return scroll;
-    }
-
-    private AlertDialog.Builder cardBuilder() {
-        return new AlertDialog.Builder(this) {
-            @Override
-            public AlertDialog.Builder setMessage(
-                    CharSequence message) {
-                TextView tv = body(message == null ? ""
-                        : message.toString(), MUTED, 15);
-                tv.setPadding(dp(24), dp(8), dp(24), dp(4));
-                return setView(dialogScroll(tv));
-            }
-
-            @Override
-            public AlertDialog.Builder setView(View view) {
-                return super.setView(dialogScroll(view));
-            }
-
-            @Override
-            public AlertDialog create() {
-                AlertDialog d = super.create();
-                d.setCancelable(true);
-                d.setCanceledOnTouchOutside(true);
-                return d;
-            }
-
-            @Override
-            public AlertDialog show() {
-                AlertDialog d = create();
-                d.show();
-                return d;
-            }
-        };
+    /** Card dialogs (v0.21): every dialog in this activity
+     *  goes through cardBuilder(), which builds a CjDialog
+     *  modern card — 24dp rounded, stacked pill buttons, no
+     *  stock AlertDialog window or buttons. The body sits in
+     *  a scroll area capped at 55% of the screen height (the
+     *  v0.19 dialogScroll behavior, now inside CjDialog), so
+     *  a long Help or What's-new body can never push the
+     *  title or buttons off-screen. Back and a tap outside
+     *  always dismiss, and dismissing never cancels work
+     *  already running. */
+    private CjDialog.Builder cardBuilder() {
+        return new CjDialog.Builder(this);
     }
 
     private Button primaryButton(String text, View.OnClickListener click) {
@@ -8584,37 +8532,51 @@ public class MainActivity extends Activity {
         android.widget.ProgressBar bar = bodyView.findViewById(R.id.pbPopupDownload);
         whats.setText(entry.whatsNew == null || entry.whatsNew.isEmpty()
                 ? "A newer Gx Galaxy is ready." : entry.whatsNew);
-        // v0.19: a long what's-new scrolls inside its own
-        // capped ScrollView; the label, download progress
-        // and status below it stay pinned and visible.
+        // v0.21: the what's-new text scrolls inside the
+        // card's capped body; the download progress and
+        // status move to the card's pinned footer, so they
+        // stay visible while "Update now" runs. The card
+        // padding replaces the layout's own side padding.
+        bodyView.setPadding(0, 0, 0, 0);
         LinearLayout updateBox = (LinearLayout) bodyView;
-        int whatsAt = updateBox.indexOfChild(whats);
-        updateBox.removeView(whats);
-        updateBox.addView(dialogScroll(whats), whatsAt);
-        final AlertDialog[] dlg = new AlertDialog[1];
-        dlg[0] = new AlertDialog.Builder(this)
-                .setTitle("Update found — Gx Galaxy " + entry.versionName)
+        updateBox.removeView(bar);
+        updateBox.removeView(status);
+        LinearLayout footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(10));
+        barLp.topMargin = dp(14);
+        footer.addView(bar, barLp);
+        LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusLp.topMargin = dp(4);
+        footer.addView(status, statusLp);
+        // "Update now" keeps the card open (the v0.19
+        // getButton override, now a keep-open pill): it
+        // disables itself, shows progress, and the download
+        // runs behind the card. Later / Skip / Back / tap
+        // outside still dismiss, and dismissing never
+        // cancels the download.
+        new CjDialog.Builder(this)
+                .setTitle("Update found \u2014 Gx Galaxy " + entry.versionName)
                 .setView(bodyView)
-                .setPositiveButton("Update now", null)
+                .setPinnedFooter(footer)
+                .setPositiveButtonKeepOpen("Update now", (d, w) -> {
+                    CjDialog.setButtonEnabled(d,
+                            DialogInterface.BUTTON_POSITIVE, false);
+                    bar.setVisibility(View.VISIBLE);
+                    status.setVisibility(View.VISIBLE);
+                    status.setText("Downloading\u2026");
+                    UpdateChecker.downloadAndInstall(this, entry, msg -> {
+                        status.setText(msg);
+                        bar.setVisibility(View.GONE);
+                    });
+                })
                 .setNegativeButton("Later", null)
                 .setNeutralButton("Skip this version", (d, w) ->
                         UpdateChecker.skip(this, entry.versionCode))
                 .setCancelable(true)
-                .create();
-        dlg[0].setCanceledOnTouchOutside(true);
-        dlg[0].setOnShowListener(d -> {
-            Button update = dlg[0].getButton(AlertDialog.BUTTON_POSITIVE);
-            update.setOnClickListener(v -> {
-                update.setEnabled(false);
-                bar.setVisibility(View.VISIBLE);
-                status.setVisibility(View.VISIBLE);
-                status.setText("Downloading…");
-                UpdateChecker.downloadAndInstall(this, entry, msg -> {
-                    status.setText(msg);
-                    bar.setVisibility(View.GONE);
-                });
-            });
-        });
-        dlg[0].show();
+                .show();
     }
 }
